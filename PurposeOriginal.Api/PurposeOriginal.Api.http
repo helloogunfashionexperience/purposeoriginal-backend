@@ -1,0 +1,182 @@
+# Sample requests for every endpoint. Open in Visual Studio, Rider or VS Code (REST Client).
+# Run the API with the https profile: the session cookie is Secure.
+@host = https://localhost:7230
+@editionId = 00000000-0000-0000-0000-000000000000
+@slug = ofe-2027
+@departmentId = 00000000-0000-0000-0000-000000000000
+@volunteerId = 00000000-0000-0000-0000-000000000000
+@unsubscribeToken = paste-a-token-from-the-subscribers-table
+
+### ---------- Public ----------
+
+### Health check
+GET {{host}}/health
+
+### The current OFE edition (next unfinished published one, else the latest past one)
+GET {{host}}/api/ofe/current
+
+### An edition by its link (published only). Lists the active volunteer teams (no WhatsApp links).
+GET {{host}}/api/ofe/{{slug}}
+
+### States for the State dropdown (NG: 36 states + FCT)
+GET {{host}}/api/locations/states?country=NG
+
+### Register as a volunteer. 201 = new, 200 = this email already registered (alreadyRegistered: true, same team and link).
+### 403 code "form_not_open" (with state, opensAt) when volunteering is closed. turnstileToken is ignored in Development.
+POST {{host}}/api/ofe/{{slug}}/volunteers
+Content-Type: application/json
+
+{
+  "firstName": "Ada",
+  "lastName": "Okafor",
+  "gender": "Female",
+  "email": "ada@example.com",
+  "phoneNumber": "0803 123 4567",
+  "state": "Ogun",
+  "city": "Abeokuta",
+  "departmentId": "{{departmentId}}",
+  "otherDepartmentDetails": null,
+  "keepMeUpdated": false,
+  "turnstileToken": "dev"
+}
+
+### "Get OFE updates" (204 whether or not the email was already on the list)
+POST {{host}}/api/subscribers
+Content-Type: application/json
+
+{ "email": "ada@example.com", "turnstileToken": "dev" }
+
+### Unsubscribe (called by the confirm page with the token from the email link)
+POST {{host}}/api/subscribers/unsubscribe/{{unsubscribeToken}}
+
+### A published edition by its link
+GET {{host}}/api/ofe/ofe-2027
+
+### ---------- Sign-in ----------
+
+### Log in (sets the po_session cookie). The seeded Super admin must change the password first.
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@localhost.test",
+  "password": "change-me-on-first-login"
+}
+
+### Who is signed in
+GET {{host}}/api/auth/me
+
+### Change password (minimum 12 characters)
+POST {{host}}/api/auth/change-password
+Content-Type: application/json
+
+{
+  "currentPassword": "change-me-on-first-login",
+  "newPassword": "a-long-new-password"
+}
+
+### Log out
+POST {{host}}/api/auth/logout
+
+### ---------- Admin: editions ----------
+
+### List editions
+GET {{host}}/api/admin/ofe/editions
+
+### Create an edition (starts as a Draft)
+POST {{host}}/api/admin/ofe/editions
+Content-Type: application/json
+
+{
+  "slug": "ofe-2027",
+  "name": "Ogun Fashion Experience 2027",
+  "startsAt": "2027-12-01T10:00:00+01:00",
+  "endsAt": "2027-12-01T22:00:00+01:00",
+  "venue": null,
+  "mapUrl": null
+}
+
+### Get one edition (includes a preview of each form's public state)
+GET {{host}}/api/admin/ofe/editions/{{editionId}}
+
+### Edit details (the slug is locked once published)
+PUT {{host}}/api/admin/ofe/editions/{{editionId}}
+Content-Type: application/json
+
+{
+  "slug": "ofe-2027",
+  "name": "Ogun Fashion Experience 2027",
+  "startsAt": "2027-12-01T10:00:00+01:00",
+  "endsAt": "2027-12-01T22:00:00+01:00",
+  "venue": "June 12 Cultural Centre, Abeokuta",
+  "mapUrl": "https://maps.google.com/?q=Abeokuta"
+}
+
+### Set form dates (all six at once; null = not decided). Close a form early by setting its close date to now.
+PUT {{host}}/api/admin/ofe/editions/{{editionId}}/form-dates
+Content-Type: application/json
+
+{
+  "volunteeringOpensAt": "2027-01-10T09:00:00+01:00",
+  "volunteeringClosesAt": null,
+  "castingOpensAt": null,
+  "castingClosesAt": null,
+  "registrationOpensAt": null,
+  "registrationClosesAt": null
+}
+
+### Publish
+POST {{host}}/api/admin/ofe/editions/{{editionId}}/publish
+
+### Unpublish
+POST {{host}}/api/admin/ofe/editions/{{editionId}}/unpublish
+
+### ---------- Admin: volunteer teams ----------
+
+### Teams of an edition (named teams A–Z, Other last), with volunteer counts
+GET {{host}}/api/admin/ofe/departments?editionId={{editionId}}
+
+### One team
+GET {{host}}/api/admin/ofe/departments/{{departmentId}}
+
+### Add a team (a team can't be switched on without its WhatsApp link)
+POST {{host}}/api/admin/ofe/departments
+Content-Type: application/json
+
+{
+  "editionId": "{{editionId}}",
+  "name": "Logistics",
+  "whatsappUrl": "https://chat.whatsapp.com/your-invite-code",
+  "isOther": false,
+  "isActive": true
+}
+
+### Edit a team: name, WhatsApp link, on/off
+PUT {{host}}/api/admin/ofe/departments/{{departmentId}}
+Content-Type: application/json
+
+{
+  "name": "Media",
+  "whatsappUrl": "https://chat.whatsapp.com/your-invite-code",
+  "isActive": true
+}
+
+### Delete a team nobody has joined (409 otherwise: switch it off instead)
+DELETE {{host}}/api/admin/ofe/departments/{{departmentId}}
+
+### ---------- Admin: volunteers ----------
+
+### List (newest first). Optional: departmentId, status, gender, state, search, page, pageSize (max 200)
+GET {{host}}/api/admin/ofe/volunteers?editionId={{editionId}}&status=Registered&search=ada&page=1&pageSize=50
+
+### CSV of every volunteer matching the same filters (logged as an admin action)
+GET {{host}}/api/admin/ofe/volunteers/export.csv?editionId={{editionId}}
+
+### One volunteer
+GET {{host}}/api/admin/ofe/volunteers/{{volunteerId}}
+
+### Change status: Registered, Confirmed or Removed
+PUT {{host}}/api/admin/ofe/volunteers/{{volunteerId}}/status
+Content-Type: application/json
+
+{ "status": "Confirmed" }

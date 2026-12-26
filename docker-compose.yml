@@ -1,0 +1,35 @@
+# Local development only. Start the database:   docker compose up -d db
+# Or the database and the API together:          docker compose --profile api up -d --build
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: purposeoriginal
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d purposeoriginal"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    profiles: ["api"]
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__Default: "Host=db;Port=5432;Database=purposeoriginal;Username=postgres;Password=postgres"
+      Seed__AdminEmail: ${SEED_ADMIN_EMAIL:-admin@localhost.test}
+      Seed__AdminPassword: ${SEED_ADMIN_PASSWORD:-change-me-on-first-login}
+    ports:
+      - "8080:8080"
+
+volumes:
+  pgdata:
