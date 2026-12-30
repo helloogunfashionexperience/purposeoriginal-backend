@@ -51,6 +51,17 @@ public sealed class AdminTicketOrdersController(AdminTicketOrderService orders) 
         return result.IsSuccess ? NoContent() : this.ToProblem(result.Error!);
     }
 
+    /// <summary>
+    /// Records a refund made in the Paystack dashboard: tickets become Void and the places go back on sale. Logged.
+    /// 409 <c>already_refunded</c>, <c>ticket_checked_in</c>, or not a paid order.
+    /// </summary>
+    [HttpPost("{id:guid}/refund")]
+    public async Task<ActionResult<AdminTicketOrderResponse>> Refund(Guid id, RefundTicketOrderRequest request, CancellationToken ct)
+    {
+        var result = await orders.RefundAsync(id, request, CurrentUserId, ct);
+        return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result.Error!);
+    }
+
     /// <summary>Clears the "needs review" flag once dealt with. Logged with the reason that was cleared.</summary>
     [HttpPost("{id:guid}/resolve-review")]
     [ProducesResponseType<AdminTicketOrderResponse>(StatusCodes.Status200OK)]

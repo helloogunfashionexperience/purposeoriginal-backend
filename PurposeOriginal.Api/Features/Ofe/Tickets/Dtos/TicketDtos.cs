@@ -115,6 +115,7 @@ public sealed record AdminTicketOrderResponse(
     Guid Id, Guid EditionId, string Reference, string FirstName, string LastName, string Email, string PhoneNumber,
     Guid TicketTypeId, string TicketTypeName, int Quantity, long AmountKobo, TicketOrderStatus Status,
     DateTime? ReservedUntil, DateTime? PaidAt, string? ReviewReason, DateTime CreatedAt,
+    DateTime? RefundedAt, string? RefundedByName,
     IReadOnlyList<AdminTicketResponse> Tickets,
     IReadOnlyList<PaymentAttemptResponse> Payments);
 
@@ -122,6 +123,16 @@ public sealed record AdminTicketResponse(
     Guid Id, int Number, string HolderName, TicketStatus Status, DateTime? CheckedInAt, string? CheckedInByName);
 
 public sealed record PaymentAttemptResponse(string Reference, long AmountKobo, PaymentStatus Status, DateTime CreatedAt, DateTime? PaidAt);
+
+/// <summary>
+/// Records a refund made in the Paystack dashboard (Transactions → the payment → Refund). Voids every ticket and puts
+/// the places back on sale. Paid orders only, and not once a ticket has been checked in.
+/// </summary>
+public sealed record RefundTicketOrderRequest
+{
+    /// <summary>Why, for the admin log (e.g. "Event clash, refunded in Paystack on 3 Feb").</summary>
+    [StringLength(500)] public string? Reason { get; init; }
+}
 
 // ---------- Admin: check-in ----------
 

@@ -23,6 +23,9 @@ public class TicketOrder : BaseEntity
     public DateTime? PaidAt { get; set; }
     /// <summary>Set when staff should look at the order, e.g. "Paid after the hold ended". Cleared by staff.</summary>
     public string? ReviewReason { get; set; }
+    /// <summary>Refunds: the money goes back in Paystack; here staff record it, which voids the tickets.</summary>
+    public Guid? RefundedByUserId { get; set; }
+    public DateTime? RefundedAt { get; set; }
     public List<Ticket> Tickets { get; set; } = [];
     public List<Payment> Payments { get; set; } = [];   // one per Paystack attempt
 
