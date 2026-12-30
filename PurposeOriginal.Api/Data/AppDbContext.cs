@@ -2,8 +2,10 @@ using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using PurposeOriginal.Api.Domain.Common;
+using PurposeOriginal.Api.Domain.Files;
 using PurposeOriginal.Api.Domain.Mailing;
 using PurposeOriginal.Api.Domain.Ofe.Events;
+using PurposeOriginal.Api.Domain.Ofe.Models;
 using PurposeOriginal.Api.Domain.Ofe.Volunteers;
 using PurposeOriginal.Api.Domain.Users;
 
@@ -21,6 +23,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, TimeProvider t
     public DbSet<Volunteer> Volunteers => Set<Volunteer>();
     public DbSet<Subscriber> Subscribers => Set<Subscriber>();
     public DbSet<OutboundEmail> OutboundEmails => Set<OutboundEmail>();
+    public DbSet<StoredFile> StoredFiles => Set<StoredFile>();
+    public DbSet<Casting> Castings => Set<Casting>();
+    public DbSet<ModelApplication> ModelApplications => Set<ModelApplication>();
 
     /// <summary>
     /// ASP.NET Data Protection keys (they sign the staff session cookie). Kept in the database so sessions survive

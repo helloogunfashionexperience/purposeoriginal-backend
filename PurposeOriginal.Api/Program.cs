@@ -10,6 +10,7 @@ using PurposeOriginal.Api.Data.Seed;
 using PurposeOriginal.Api.Domain.Users;
 using PurposeOriginal.Api.Features.Auth;
 using PurposeOriginal.Api.Features.Ofe.Events;
+using PurposeOriginal.Api.Features.Ofe.Models;
 using PurposeOriginal.Api.Features.Ofe.Volunteers;
 using PurposeOriginal.Api.Features.Subscribers;
 using PurposeOriginal.Api.Infrastructure.Abuse;
@@ -17,6 +18,7 @@ using PurposeOriginal.Api.Infrastructure.Auth;
 using PurposeOriginal.Api.Infrastructure.Common;
 using PurposeOriginal.Api.Infrastructure.Email;
 using PurposeOriginal.Api.Infrastructure.Jobs;
+using PurposeOriginal.Api.Infrastructure.Storage;
 using PurposeOriginal.Api.Options;
 using Scalar.AspNetCore;
 
@@ -26,6 +28,7 @@ var config = builder.Configuration;
 // ---------- Settings ----------
 builder.Services.Configure<SeedOptions>(config.GetSection(SeedOptions.Section));
 builder.Services.Configure<TurnstileOptions>(config.GetSection(TurnstileOptions.Section));
+builder.Services.Configure<StorageOptions>(config.GetSection(StorageOptions.Section));
 builder.Services.AddSingleton(TimeProvider.System);
 
 // ---------- Database ----------
@@ -128,6 +131,27 @@ builder.Services.AddScoped<EventService>();
 builder.Services.AddScoped<DepartmentService>();
 builder.Services.AddScoped<VolunteerService>();
 builder.Services.AddScoped<SubscriberService>();
+builder.Services.AddScoped<FileUploadService>();
+builder.Services.AddScoped<CastingService>();
+builder.Services.AddScoped<ModelApplicationService>();
+
+// ---------- File storage ----------
+// Local disk in development and tests; a private Cloudflare R2 bucket everywhere else.
+var storage = config.GetSection(StorageOptions.Section).Get<StorageOptions>() ?? new StorageOptions();
+if (storage.IsLocal)
+{
+    if (builder.Environment.IsProduction())
+        throw new InvalidOperationException("Storage:Provider Local is for development and tests only; use R2 in production.");
+    builder.Services.AddSingleton<LocalDiskFileStorage>();
+    builder.Services.AddSingleton<IFileStorage>(sp => sp.GetRequiredService<LocalDiskFileStorage>());
+}
+else
+{
+    // Fail at startup, not on the first upload.
+    if (builder.Environment.IsProduction() && !storage.R2.IsConfigured)
+        throw new InvalidOperationException("Storage:R2:AccountId, AccessKeyId, SecretAccessKey and Bucket must be set in production.");
+    builder.Services.AddSingleton<IFileStorage, R2FileStorage>();
+}
 
 // ---------- Email queue ----------
 // No provider is chosen yet (needed before the model call opens). Development logs emails instead of sending them.
@@ -142,6 +166,8 @@ if (hasEmailSender && config.GetValue("Jobs:Enabled", true))
     builder.Services.AddHostedService<SendOutboundEmailsJob>();
     builder.Services.AddHostedService<DeleteOldSentEmailsJob>();
 }
+if (config.GetValue("Jobs:Enabled", true))
+    builder.Services.AddHostedService<CleanupPendingFilesJob>();
 
 var app = builder.Build();
 
@@ -163,6 +189,10 @@ app.UseRateLimiter();
 
 app.MapControllers();
 app.MapHealthChecks("/health").AllowAnonymous();
+if (storage.IsLocal)
+    app.MapGet(LocalDiskFileStorage.LinkPath, (string? token, LocalDiskFileStorage files) => files.Serve(token))
+        .AllowAnonymous()
+        .ExcludeFromDescription();
 
 if (config.GetValue("OpenApi:Enabled", app.Environment.IsDevelopment()))
 {
