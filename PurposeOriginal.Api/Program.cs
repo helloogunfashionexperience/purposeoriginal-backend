@@ -11,6 +11,8 @@ using PurposeOriginal.Api.Domain.Users;
 using PurposeOriginal.Api.Features.Auth;
 using PurposeOriginal.Api.Features.Ofe.Events;
 using PurposeOriginal.Api.Features.Ofe.Models;
+using PurposeOriginal.Api.Features.Ofe.Tickets;
+using PurposeOriginal.Api.Features.Payments;
 using PurposeOriginal.Api.Features.Ofe.Volunteers;
 using PurposeOriginal.Api.Features.Subscribers;
 using PurposeOriginal.Api.Infrastructure.Abuse;
@@ -18,6 +20,7 @@ using PurposeOriginal.Api.Infrastructure.Auth;
 using PurposeOriginal.Api.Infrastructure.Common;
 using PurposeOriginal.Api.Infrastructure.Email;
 using PurposeOriginal.Api.Infrastructure.Jobs;
+using PurposeOriginal.Api.Infrastructure.Payments;
 using PurposeOriginal.Api.Infrastructure.Storage;
 using PurposeOriginal.Api.Options;
 using Scalar.AspNetCore;
@@ -29,6 +32,8 @@ var config = builder.Configuration;
 builder.Services.Configure<SeedOptions>(config.GetSection(SeedOptions.Section));
 builder.Services.Configure<TurnstileOptions>(config.GetSection(TurnstileOptions.Section));
 builder.Services.Configure<StorageOptions>(config.GetSection(StorageOptions.Section));
+builder.Services.Configure<PaystackOptions>(config.GetSection(PaystackOptions.Section));
+builder.Services.Configure<TicketOptions>(config.GetSection(TicketOptions.Section));
 builder.Services.AddSingleton(TimeProvider.System);
 
 // ---------- Database ----------
@@ -134,6 +139,15 @@ builder.Services.AddScoped<SubscriberService>();
 builder.Services.AddScoped<FileUploadService>();
 builder.Services.AddScoped<CastingService>();
 builder.Services.AddScoped<ModelApplicationService>();
+builder.Services.AddScoped<TicketIssuer>();
+builder.Services.AddScoped<PaymentService>();
+builder.Services.AddScoped<TicketOrderService>();
+builder.Services.AddScoped<TicketTypeService>();
+builder.Services.AddScoped<AdminTicketOrderService>();
+builder.Services.AddScoped<CheckInService>();
+
+// ---------- Payments ----------
+builder.Services.AddHttpClient<IPaystackClient, PaystackClient>(c => c.Timeout = TimeSpan.FromSeconds(20));
 
 // ---------- File storage ----------
 // Local disk in development and tests; a private Cloudflare R2 bucket everywhere else.
@@ -167,12 +181,17 @@ if (hasEmailSender && config.GetValue("Jobs:Enabled", true))
     builder.Services.AddHostedService<DeleteOldSentEmailsJob>();
 }
 if (config.GetValue("Jobs:Enabled", true))
+{
     builder.Services.AddHostedService<CleanupPendingFilesJob>();
+    builder.Services.AddHostedService<ExpireReservationsJob>();
+}
 
 var app = builder.Build();
 
 if (!hasEmailSender)
     app.Logger.LogWarning("No email provider is configured: queued emails stay Pending until one is connected.");
+if (!app.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<PaystackOptions>>().Value.IsConfigured)
+    app.Logger.LogWarning("Paystack:SecretKey is not set: paid tickets can't be sold (free ones still work).");
 
 // ---------- Pipeline ----------
 app.UseForwardedHeaders();

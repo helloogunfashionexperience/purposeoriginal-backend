@@ -26,7 +26,8 @@ public sealed class EventService(AppDbContext db, TimeProvider time, IAdminActio
         var published = db.Events.AsNoTracking()
             .Include(e => e.Departments.Where(d => d.IsActive))
             .Include(e => e.Castings)
-            .AsSingleQuery()   // one casting per edition, so joining both collections stays small
+            .Include(e => e.TicketTypes)
+            .AsSingleQuery()   // a handful of teams, one casting, two or three ticket types: one query is fine
             .Where(e => e.Status == EventStatus.Published);
 
         var next = await published.Where(e => e.EndsAt > now).OrderBy(e => e.StartsAt).FirstOrDefaultAsync(ct)
@@ -40,7 +41,8 @@ public sealed class EventService(AppDbContext db, TimeProvider time, IAdminActio
         var e = await db.Events.AsNoTracking()
             .Include(x => x.Departments.Where(d => d.IsActive))
             .Include(x => x.Castings)
-            .AsSingleQuery()   // one casting per edition, so joining both collections stays small
+            .Include(x => x.TicketTypes)
+            .AsSingleQuery()   // a handful of teams, one casting, two or three ticket types: one query is fine
             .FirstOrDefaultAsync(x => x.Slug == slug && x.Status == EventStatus.Published, ct);
         return e?.ToResponse(Now);
     }

@@ -1,11 +1,12 @@
 using System.ComponentModel.DataAnnotations;
 using PurposeOriginal.Api.Domain.Ofe.Events;
+using PurposeOriginal.Api.Features.Ofe.Tickets.Dtos;
 
 namespace PurposeOriginal.Api.Features.Ofe.Events.Dtos;
 
 // ---------- Public ----------
 
-/// <summary>A published edition as the public site sees it. Ticket types are added in milestone 4.</summary>
+/// <summary>A published edition as the public site sees it.</summary>
 public sealed record EventResponse(
     string Slug,
     string Name,
@@ -15,7 +16,8 @@ public sealed record EventResponse(
     string? MapUrl,
     FormStatusResponse Volunteering,
     FormStatusResponse Casting,
-    FormStatusResponse Registration,
+    FormStatusResponse Registration,                       // SoldOut when every active ticket type is gone
+    IReadOnlyList<TicketTypeResponse> TicketTypes,          // active only, cheapest first
     IReadOnlyList<PublicDepartmentResponse> Departments,   // active teams only, Other last; no WhatsApp links
     PublicCastingResponse? ModelCall);                     // the age range shown on the model form
 
@@ -116,18 +118,28 @@ public static class EventMappings
         return new FormStatusResponse(FormSchedule.GetState(opens, closes, e.EndsAt, now, soldOut), opens, closes);
     }
 
-    /// <summary>Needs <see cref="Event.Departments"/> and <see cref="Event.Castings"/> loaded; inactive teams are left out.</summary>
-    public static EventResponse ToResponse(this Event e, DateTime now) => new(
+    /// <summary>
+    /// Needs <see cref="Event.Departments"/>, <see cref="Event.Castings"/> and <see cref="Event.TicketTypes"/> loaded;
+    /// inactive teams and ticket types are left out.
+    /// </summary>
+    public static EventResponse ToResponse(this Event e, DateTime now)
+    {
+        var ticketTypes = e.TicketTypes.Where(t => t.IsActive)
+            .OrderBy(t => t.PriceKobo).ThenBy(t => t.Name, StringComparer.OrdinalIgnoreCase).ToList();
+        var soldOut = ticketTypes.Count > 0 && ticketTypes.All(t => t.IsSoldOut);
+        return new EventResponse(
         e.Slug, e.Name, e.StartsAt, e.EndsAt, e.Venue, e.MapUrl,
         e.ToFormStatus(OfeForm.Volunteering, now),
         e.ToFormStatus(OfeForm.Casting, now),
-        e.ToFormStatus(OfeForm.Registration, now),
+        e.ToFormStatus(OfeForm.Registration, now, soldOut),
+        ticketTypes.Select(t => new TicketTypeResponse(t.Id, t.Name, t.Description, t.PriceKobo, t.MaxPerOrder, t.IsSoldOut)).ToList(),
         e.Departments
             .Where(d => d.IsActive)
             .OrderBy(d => d.IsOther).ThenBy(d => d.Name, StringComparer.OrdinalIgnoreCase)
             .Select(d => new PublicDepartmentResponse(d.Id, d.Name, d.IsOther))
             .ToList(),
         e.Castings.Select(c => new PublicCastingResponse(c.MinAge, c.MaxAge)).FirstOrDefault());
+    }
 
     public static EditionListItemResponse ToListItem(this Event e) =>
         new(e.Id, e.Slug, e.Name, e.Status, e.StartsAt, e.EndsAt);
