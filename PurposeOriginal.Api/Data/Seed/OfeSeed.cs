@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using PurposeOriginal.Api.Domain.Ofe.Events;
+using PurposeOriginal.Api.Domain.Ofe.Models;
 using PurposeOriginal.Api.Features.Ofe.Volunteers;
 
 namespace PurposeOriginal.Api.Data.Seed;
@@ -16,7 +17,8 @@ public static class OfeSeed
 
     public static async Task RunAsync(AppDbContext db, CancellationToken ct = default)
     {
-        var edition = await db.Events.Include(e => e.Departments).FirstOrDefaultAsync(e => e.Slug == Slug, ct);
+        var edition = await db.Events.Include(e => e.Departments).Include(e => e.Castings).AsSingleQuery()
+            .FirstOrDefaultAsync(e => e.Slug == Slug, ct);
         if (edition is null)
         {
             if (await db.Events.AnyAsync(ct))
@@ -44,6 +46,17 @@ public static class OfeSeed
                 team.WhatsappUrl = $"https://chat.whatsapp.com/dev-{Slugify(team.Name)}";
                 db.VolunteerDepartments.Add(team);   // explicit Add: see BaseEntity
             }
+        }
+
+        if (edition.Castings.Count == 0)
+        {
+            db.Castings.Add(new Casting
+            {
+                Event = edition,
+                Title = "OFE 2027 runway casting",
+                MinAge = 16,                                              // placeholder until the client decides
+                SelectedWhatsappUrl = "https://chat.whatsapp.com/dev-selected-models",
+            });
         }
 
         await db.SaveChangesAsync(ct);

@@ -65,11 +65,15 @@ In development, use user-secrets. In production, use environment variables (`__`
 | `Turnstile__Enabled`, `Turnstile__SecretKey` | Cloudflare Turnstile on public forms. Must be on in production |
 | `RateLimits__LoginPerMinute`, `RateLimits__PublicFormPerMinute` | Per-IP limits (defaults 10 and 20) |
 | `RateLimits__PerEmailPer10Minutes` | Per-email limit on public forms (default 5), on top of the per-IP limit |
-| `Jobs__Enabled` | Background jobs (email sending, old-email cleanup). On by default; they only run when an email sender exists |
+| `Jobs__Enabled` | Background jobs: email sending and old-email cleanup (only when an email sender exists), and the hourly cleanup of unused uploads. On by default |
+| `Storage__Provider` | `R2` (default) or `Local`. `Local` keeps files in a folder and is refused in Production |
+| `Storage__R2__AccountId`, `__AccessKeyId`, `__SecretAccessKey`, `__Bucket` | Cloudflare R2 bucket for uploads (private). Required in Production; the API won't start without them |
+| `Storage__Local__RootPath` | Folder for `Local` (default `App_Data/uploads`, ignored by git) |
+| `Storage__ViewLinkMinutes` | How long staff links to photos and videos work (default 15) |
 | `Database__MigrateOnStartup` | Apply migrations at startup (Development only by default) |
 | `OpenApi__Enabled` | Serve `/openapi/*.json` and `/scalar` (Development and staging) |
 
-Later milestones add `Paystack__*`, `Tickets__HoldMinutes`, `Storage__*` and the email provider settings.
+Later milestones add `Paystack__*`, `Tickets__HoldMinutes` and the email provider settings.
 
 ## House rules
 
@@ -123,3 +127,14 @@ PurposeOriginal.Api.Tests/
 - `SendOutboundEmailsJob` runs every minute. It takes due rows with `FOR UPDATE SKIP LOCKED`, so two copies of the API never send the same email. After a failure it retries after 1 min, 5 min, 30 min, 2 h and 12 h; the 6th failure marks the row `Failed`.
 - `DeleteOldSentEmailsJob` deletes sent rows older than 30 days, because they hold personal data.
 - **No provider is connected yet.** In Development, `LoggingEmailSender` writes emails to the log. Anywhere else, without a provider the jobs don't run and emails stay `Pending` (a warning is logged at startup). They are never marked Sent by a logger. A provider must be connected before the model call opens.
+
+## Model uploads
+
+- **One file per request**, through the API (`POST /api/ofe/{slug}/files`), each with a fresh Turnstile token. Uploads are accepted only while the edition's model call is open.
+- **Limits:** photos (Polaroid, Headshot, FullBody) are JPG, PNG or HEIC up to 10 MB; the walk video is MP4 or MOV up to 100 MB. The request limit on this endpoint is 110 MB, so the host or proxy in front of the API must accept bodies that large (Cloudflare's free proxy stops at 100 MB).
+- **The real type comes from the file's first bytes**, never its name or the browser's content type.
+- **Photos are cleaned before storing:** rotated upright, converted to sRGB, all metadata removed (EXIF, including GPS location), and re-encoded (JPEG and HEIC become JPEG at quality 92; PNG stays PNG). At most two photos are processed at once, and images over 12,000 px a side are refused. Videos are type- and size-checked only (the 60-second cap is not enforced).
+- **Submit is two-phase.** Checks first (answers and the four files), then one save: the application, the files marked Attached, the mailing-list entry if ticked, and the "Application received" email. A failed submit saves nothing and the files stay Pending, so the applicant fixes the answer and resubmits without uploading again. Submit accepts uploads up to 23 hours old.
+- **Cleanup:** `CleanupPendingFilesJob` runs hourly and deletes Pending files older than 24 hours (stored file first, then the row). Attached files are never deleted.
+- **Viewing:** staff get links that work for 15 minutes, made fresh on each request. With `Local` storage they point at `/dev-files?token=…` (signed, expiring); with R2 they are presigned R2 links.
+- **R2 setup (before the model call opens):** a private bucket and an API token limited to it (Object Read & Write). Not yet tested against a real account.

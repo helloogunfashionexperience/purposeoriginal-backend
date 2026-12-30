@@ -10,9 +10,6 @@ namespace PurposeOriginal.Api.Features.Ofe.Volunteers;
 /// <summary>Admin: an edition's volunteer teams, their WhatsApp links, and switching them on and off.</summary>
 public sealed class DepartmentService(AppDbContext db, IAdminActionLog actionLog)
 {
-    private static readonly HashSet<string> WhatsappHosts =
-        new(["chat.whatsapp.com", "wa.me", "whatsapp.com", "www.whatsapp.com"], StringComparer.OrdinalIgnoreCase);
-
     public async Task<ServiceResult<IReadOnlyList<DepartmentResponse>>> ListAsync(Guid editionId, CancellationToken ct = default)
     {
         if (!await db.Events.AnyAsync(e => e.Id == editionId, ct))
@@ -113,10 +110,8 @@ public sealed class DepartmentService(AppDbContext db, IAdminActionLog actionLog
     /// <summary>The link must be an https WhatsApp link; an active team must have one.</summary>
     private static (string? Link, ServiceError? Error) Validate(string? whatsappUrl, bool isActive)
     {
-        var link = string.IsNullOrWhiteSpace(whatsappUrl) ? null : whatsappUrl.Trim();
-        if (link is not null &&
-            (!Uri.TryCreate(link, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps || !WhatsappHosts.Contains(uri.Host)))
-            return (null, ServiceError.Validation("whatsappUrl", "Paste the group's WhatsApp invite link, e.g. https://chat.whatsapp.com/…"));
+        if (!WhatsappLinks.TryClean(whatsappUrl, out var link))
+            return (null, ServiceError.Validation("whatsappUrl", WhatsappLinks.Message));
         if (isActive && link is null)
             return (null, ServiceError.Validation("whatsappUrl", "Add the team's WhatsApp group link before switching it on."));
         return (link, null);

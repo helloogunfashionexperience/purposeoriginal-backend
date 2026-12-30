@@ -1,0 +1,6 @@
+# Store text files with LF in the repo whatever each person's git settings; checkouts use the platform's line endings.
+* text=auto
+
+# Files read inside Linux containers must keep LF even on Windows checkouts.
+*.sh text eol=lf
+Dockerfile text eol=lf

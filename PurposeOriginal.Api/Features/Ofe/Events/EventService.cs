@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using PurposeOriginal.Api.Data;
 using PurposeOriginal.Api.Domain.Ofe.Events;
+using PurposeOriginal.Api.Domain.Ofe.Models;
 using PurposeOriginal.Api.Features.Common;
 using PurposeOriginal.Api.Features.Ofe.Events.Dtos;
 using PurposeOriginal.Api.Features.Ofe.Volunteers;
@@ -24,6 +25,8 @@ public sealed class EventService(AppDbContext db, TimeProvider time, IAdminActio
         var now = Now;
         var published = db.Events.AsNoTracking()
             .Include(e => e.Departments.Where(d => d.IsActive))
+            .Include(e => e.Castings)
+            .AsSingleQuery()   // one casting per edition, so joining both collections stays small
             .Where(e => e.Status == EventStatus.Published);
 
         var next = await published.Where(e => e.EndsAt > now).OrderBy(e => e.StartsAt).FirstOrDefaultAsync(ct)
@@ -36,6 +39,8 @@ public sealed class EventService(AppDbContext db, TimeProvider time, IAdminActio
     {
         var e = await db.Events.AsNoTracking()
             .Include(x => x.Departments.Where(d => d.IsActive))
+            .Include(x => x.Castings)
+            .AsSingleQuery()   // one casting per edition, so joining both collections stays small
             .FirstOrDefaultAsync(x => x.Slug == slug && x.Status == EventStatus.Published, ct);
         return e?.ToResponse(Now);
     }
@@ -71,6 +76,8 @@ public sealed class EventService(AppDbContext db, TimeProvider time, IAdminActio
             MapUrl = Clean(request.MapUrl),
             // Media, Protocol, Ushering, Backstage support, Other: switched off until staff add each WhatsApp link.
             Departments = DefaultDepartments.Create(),
+            // The model call; staff set its age range and selected-models WhatsApp link on the casting settings.
+            Castings = [new Casting { Title = $"{request.Name.Trim()} casting" }],
         };
         db.Events.Add(e);
         if (!await TrySaveAsync(ct)) return SlugTaken(slug);

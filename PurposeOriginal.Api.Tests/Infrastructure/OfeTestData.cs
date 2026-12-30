@@ -1,11 +1,12 @@
 using PurposeOriginal.Api.Domain.Ofe.Events;
+using PurposeOriginal.Api.Domain.Ofe.Models;
 using PurposeOriginal.Api.Domain.Ofe.Volunteers;
 using PurposeOriginal.Api.Features.Ofe.Volunteers;
 
 namespace PurposeOriginal.Api.Tests.Infrastructure;
 
 /// <summary>An edition written straight to the database, with its five default teams switched on.</summary>
-public sealed record TestEdition(Guid Id, string Slug, IReadOnlyDictionary<string, Guid> Teams)
+public sealed record TestEdition(Guid Id, string Slug, IReadOnlyDictionary<string, Guid> Teams, Guid CastingId)
 {
     public Guid Team(string name) => Teams[name];
 }
@@ -15,14 +16,20 @@ public static class OfeTestData
     public static string NewSlug(string prefix = "ofe") => $"{prefix}-{Guid.NewGuid():N}"[..24];
 
     /// <summary>
-    /// Published, 1 Dec 2027, volunteering open from 1 Jan 2027 (the test clock is 15 Jan 2027) unless told otherwise.
+    /// Published, 1 Dec 2027, volunteering and the model call open from 1 Jan 2027 (the test clock is 15 Jan 2027)
+    /// unless told otherwise. The casting takes ages 16 and over and has a selected-models WhatsApp link.
     /// </summary>
     public static async Task<TestEdition> CreateEditionAsync(
         this ApiFactory api,
         bool published = true,
         DateTime? volunteeringOpensAt = null,
         DateTime? volunteeringClosesAt = null,
-        bool noVolunteeringDates = false)
+        bool noVolunteeringDates = false,
+        DateTime? castingClosesAt = null,
+        bool castingOpen = true,
+        int? minAge = 16,
+        int? maxAge = null,
+        string? selectedWhatsappUrl = "https://chat.whatsapp.com/selected-models-test")
     {
         var e = new Event
         {
@@ -34,7 +41,14 @@ public static class OfeTestData
             EndsAt = new DateTime(2027, 12, 1, 21, 0, 0, DateTimeKind.Utc),
             VolunteeringOpensAt = noVolunteeringDates ? null : volunteeringOpensAt ?? new DateTime(2027, 1, 1, 0, 0, 0, DateTimeKind.Utc),
             VolunteeringClosesAt = noVolunteeringDates ? null : volunteeringClosesAt,
+            CastingOpensAt = castingOpen ? new DateTime(2027, 1, 1, 0, 0, 0, DateTimeKind.Utc) : null,
+            CastingClosesAt = castingClosesAt,
         };
+        var casting = new Casting
+        {
+            Title = "Test casting", MinAge = minAge, MaxAge = maxAge, SelectedWhatsappUrl = selectedWhatsappUrl,
+        };
+        e.Castings.Add(casting);
         foreach (var team in DefaultDepartments.Create())
         {
             team.IsActive = true;
@@ -43,7 +57,7 @@ public static class OfeTestData
         }
 
         await api.WithDbAsync(async db => { db.Events.Add(e); await db.SaveChangesAsync(); });
-        return new TestEdition(e.Id, e.Slug, e.Departments.ToDictionary(d => d.Name, d => d.Id));
+        return new TestEdition(e.Id, e.Slug, e.Departments.ToDictionary(d => d.Name, d => d.Id), casting.Id);
     }
 
     public static Task AddTeamAsync(this ApiFactory api, Guid editionId, string name, bool isActive, string? link = null) =>

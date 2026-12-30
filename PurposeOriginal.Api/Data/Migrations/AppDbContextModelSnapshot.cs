@@ -176,6 +176,69 @@ namespace PurposeOriginal.Api.Data.Migrations
                     b.ToTable("user_tokens", (string)null);
                 });
 
+            modelBuilder.Entity("PurposeOriginal.Api.Domain.Files.StoredFile", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("content_type");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("EventId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("event_id");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("kind");
+
+                    b.Property<long>("SizeBytes")
+                        .HasColumnType("bigint")
+                        .HasColumnName("size_bytes");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<string>("StorageKey")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("storage_key");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_stored_files");
+
+                    b.HasIndex("EventId")
+                        .HasDatabaseName("ix_stored_files_event_id");
+
+                    b.HasIndex("StorageKey")
+                        .IsUnique()
+                        .HasDatabaseName("ix_stored_files_storage_key");
+
+                    b.HasIndex("Status", "CreatedAt")
+                        .HasDatabaseName("ix_stored_files_status_created_at");
+
+                    b.ToTable("stored_files", (string)null);
+                });
+
             modelBuilder.Entity("PurposeOriginal.Api.Domain.Mailing.OutboundEmail", b =>
                 {
                     b.Property<Guid>("Id")
@@ -414,6 +477,310 @@ namespace PurposeOriginal.Api.Data.Migrations
 
                             t.HasCheckConstraint("ck_events_volunteering_window", "volunteering_closes_at IS NULL OR (volunteering_opens_at IS NOT NULL AND volunteering_closes_at > volunteering_opens_at)");
                         });
+                });
+
+            modelBuilder.Entity("PurposeOriginal.Api.Domain.Ofe.Models.Casting", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("EventId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("event_id");
+
+                    b.Property<int?>("MaxAge")
+                        .HasColumnType("integer")
+                        .HasColumnName("max_age");
+
+                    b.Property<int?>("MinAge")
+                        .HasColumnType("integer")
+                        .HasColumnName("min_age");
+
+                    b.Property<string>("SelectedWhatsappUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("selected_whatsapp_url");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("title");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_castings");
+
+                    b.HasIndex("EventId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_castings_event_id");
+
+                    b.ToTable("castings", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_castings_age_range", "min_age IS NULL OR max_age IS NULL OR max_age >= min_age");
+                        });
+                });
+
+            modelBuilder.Entity("PurposeOriginal.Api.Domain.Ofe.Models.ModelApplication", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("Age")
+                        .HasColumnType("integer")
+                        .HasColumnName("age");
+
+                    b.Property<string>("Allergies")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("allergies");
+
+                    b.Property<string>("BottomSize")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("bottom_size");
+
+                    b.Property<string>("BrandsWorkedWith")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("brands_worked_with");
+
+                    b.Property<bool>("CanStandForLongPeriods")
+                        .HasColumnType("boolean")
+                        .HasColumnName("can_stand_for_long_periods");
+
+                    b.Property<Guid>("CastingId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("casting_id");
+
+                    b.Property<decimal>("ChestBustCm")
+                        .HasPrecision(5, 1)
+                        .HasColumnType("numeric(5,1)")
+                        .HasColumnName("chest_bust_cm");
+
+                    b.Property<string>("ComfortableInHeels")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("comfortable_in_heels");
+
+                    b.Property<bool>("ComfortableWithQuickChanges")
+                        .HasColumnType("boolean")
+                        .HasColumnName("comfortable_with_quick_changes");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTime>("DataStorageConsentAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("data_storage_consent_at");
+
+                    b.Property<string>("DressSize")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("dress_size");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(254)
+                        .HasColumnType("citext")
+                        .HasColumnName("email");
+
+                    b.Property<string>("FirstName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("first_name");
+
+                    b.Property<Guid>("FullBodyFileId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("full_body_file_id");
+
+                    b.Property<string>("Gender")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("gender");
+
+                    b.Property<string>("HairColour")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("hair_colour");
+
+                    b.Property<string>("HairLength")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("hair_length");
+
+                    b.Property<bool>("HasProfessionalTraining")
+                        .HasColumnType("boolean")
+                        .HasColumnName("has_professional_training");
+
+                    b.Property<bool>("HasRunwayExperience")
+                        .HasColumnType("boolean")
+                        .HasColumnName("has_runway_experience");
+
+                    b.Property<Guid>("HeadshotFileId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("headshot_file_id");
+
+                    b.Property<decimal>("HeightCm")
+                        .HasPrecision(5, 1)
+                        .HasColumnType("numeric(5,1)")
+                        .HasColumnName("height_cm");
+
+                    b.Property<decimal>("HipsCm")
+                        .HasPrecision(5, 1)
+                        .HasColumnType("numeric(5,1)")
+                        .HasColumnName("hips_cm");
+
+                    b.Property<DateTime>("InfoAccurateConfirmedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("info_accurate_confirmed_at");
+
+                    b.Property<string>("InstagramOrPortfolioUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("instagram_or_portfolio_url");
+
+                    b.Property<string>("LastName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("last_name");
+
+                    b.Property<string>("MedicalConditions")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("medical_conditions");
+
+                    b.Property<bool>("OpenToCreativeDirection")
+                        .HasColumnType("boolean")
+                        .HasColumnName("open_to_creative_direction");
+
+                    b.Property<string>("PhoneNumber")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("phone_number");
+
+                    b.Property<Guid>("PolaroidFileId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("polaroid_file_id");
+
+                    b.Property<DateTime>("RulesAgreedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("rules_agreed_at");
+
+                    b.Property<string>("ShoeSize")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("shoe_size");
+
+                    b.Property<decimal>("ShoulderWidthCm")
+                        .HasPrecision(5, 1)
+                        .HasColumnType("numeric(5,1)")
+                        .HasColumnName("shoulder_width_cm");
+
+                    b.Property<string>("SkinTone")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("skin_tone");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("status");
+
+                    b.Property<DateTime?>("StatusChangedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("status_changed_at");
+
+                    b.Property<Guid?>("StatusChangedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("status_changed_by_user_id");
+
+                    b.Property<string>("SubmittedUnits")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("submitted_units");
+
+                    b.Property<string>("TopSize")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("top_size");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<decimal>("WaistCm")
+                        .HasPrecision(5, 1)
+                        .HasColumnType("numeric(5,1)")
+                        .HasColumnName("waist_cm");
+
+                    b.Property<Guid>("WalkVideoFileId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("walk_video_file_id");
+
+                    b.Property<decimal>("WeightKg")
+                        .HasPrecision(5, 1)
+                        .HasColumnType("numeric(5,1)")
+                        .HasColumnName("weight_kg");
+
+                    b.Property<bool>("WillingToCutOrStyleHair")
+                        .HasColumnType("boolean")
+                        .HasColumnName("willing_to_cut_or_style_hair");
+
+                    b.Property<int?>("YearsOfExperience")
+                        .HasColumnType("integer")
+                        .HasColumnName("years_of_experience");
+
+                    b.HasKey("Id")
+                        .HasName("pk_model_applications");
+
+                    b.HasIndex("FullBodyFileId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_model_applications_full_body_file_id");
+
+                    b.HasIndex("HeadshotFileId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_model_applications_headshot_file_id");
+
+                    b.HasIndex("PolaroidFileId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_model_applications_polaroid_file_id");
+
+                    b.HasIndex("WalkVideoFileId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_model_applications_walk_video_file_id");
+
+                    b.HasIndex("CastingId", "Email")
+                        .IsUnique()
+                        .HasDatabaseName("ix_model_applications_casting_id_email");
+
+                    b.ToTable("model_applications", (string)null);
                 });
 
             modelBuilder.Entity("PurposeOriginal.Api.Domain.Ofe.Volunteers.Volunteer", b =>
@@ -765,6 +1132,16 @@ namespace PurposeOriginal.Api.Data.Migrations
                         .HasConstraintName("fk_user_tokens_users_user_id");
                 });
 
+            modelBuilder.Entity("PurposeOriginal.Api.Domain.Files.StoredFile", b =>
+                {
+                    b.HasOne("PurposeOriginal.Api.Domain.Ofe.Events.Event", null)
+                        .WithMany()
+                        .HasForeignKey("EventId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_stored_files_events_event_id");
+                });
+
             modelBuilder.Entity("PurposeOriginal.Api.Domain.Mailing.Subscriber", b =>
                 {
                     b.HasOne("PurposeOriginal.Api.Domain.Ofe.Events.Event", "SourceEvent")
@@ -774,6 +1151,66 @@ namespace PurposeOriginal.Api.Data.Migrations
                         .HasConstraintName("fk_subscribers_events_source_event_id");
 
                     b.Navigation("SourceEvent");
+                });
+
+            modelBuilder.Entity("PurposeOriginal.Api.Domain.Ofe.Models.Casting", b =>
+                {
+                    b.HasOne("PurposeOriginal.Api.Domain.Ofe.Events.Event", "Event")
+                        .WithMany("Castings")
+                        .HasForeignKey("EventId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_castings_events_event_id");
+
+                    b.Navigation("Event");
+                });
+
+            modelBuilder.Entity("PurposeOriginal.Api.Domain.Ofe.Models.ModelApplication", b =>
+                {
+                    b.HasOne("PurposeOriginal.Api.Domain.Ofe.Models.Casting", "Casting")
+                        .WithMany("Applications")
+                        .HasForeignKey("CastingId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_model_applications_castings_casting_id");
+
+                    b.HasOne("PurposeOriginal.Api.Domain.Files.StoredFile", "FullBodyFile")
+                        .WithOne()
+                        .HasForeignKey("PurposeOriginal.Api.Domain.Ofe.Models.ModelApplication", "FullBodyFileId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_model_applications_stored_files_full_body_file_id");
+
+                    b.HasOne("PurposeOriginal.Api.Domain.Files.StoredFile", "HeadshotFile")
+                        .WithOne()
+                        .HasForeignKey("PurposeOriginal.Api.Domain.Ofe.Models.ModelApplication", "HeadshotFileId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_model_applications_stored_files_headshot_file_id");
+
+                    b.HasOne("PurposeOriginal.Api.Domain.Files.StoredFile", "PolaroidFile")
+                        .WithOne()
+                        .HasForeignKey("PurposeOriginal.Api.Domain.Ofe.Models.ModelApplication", "PolaroidFileId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_model_applications_stored_files_polaroid_file_id");
+
+                    b.HasOne("PurposeOriginal.Api.Domain.Files.StoredFile", "WalkVideoFile")
+                        .WithOne()
+                        .HasForeignKey("PurposeOriginal.Api.Domain.Ofe.Models.ModelApplication", "WalkVideoFileId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_model_applications_stored_files_walk_video_file_id");
+
+                    b.Navigation("Casting");
+
+                    b.Navigation("FullBodyFile");
+
+                    b.Navigation("HeadshotFile");
+
+                    b.Navigation("PolaroidFile");
+
+                    b.Navigation("WalkVideoFile");
                 });
 
             modelBuilder.Entity("PurposeOriginal.Api.Domain.Ofe.Volunteers.Volunteer", b =>
@@ -811,7 +1248,14 @@ namespace PurposeOriginal.Api.Data.Migrations
 
             modelBuilder.Entity("PurposeOriginal.Api.Domain.Ofe.Events.Event", b =>
                 {
+                    b.Navigation("Castings");
+
                     b.Navigation("Departments");
+                });
+
+            modelBuilder.Entity("PurposeOriginal.Api.Domain.Ofe.Models.Casting", b =>
+                {
+                    b.Navigation("Applications");
                 });
 
             modelBuilder.Entity("PurposeOriginal.Api.Domain.Ofe.Volunteers.VolunteerDepartment", b =>

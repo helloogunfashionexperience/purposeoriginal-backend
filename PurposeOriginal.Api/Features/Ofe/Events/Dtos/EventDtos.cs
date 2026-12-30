@@ -16,9 +16,13 @@ public sealed record EventResponse(
     FormStatusResponse Volunteering,
     FormStatusResponse Casting,
     FormStatusResponse Registration,
-    IReadOnlyList<PublicDepartmentResponse> Departments);   // active teams only, Other last; no WhatsApp links
+    IReadOnlyList<PublicDepartmentResponse> Departments,   // active teams only, Other last; no WhatsApp links
+    PublicCastingResponse? ModelCall);                     // the age range shown on the model form
 
 public sealed record PublicDepartmentResponse(Guid Id, string Name, bool IsOther);
+
+/// <summary>Null ages = no limit.</summary>
+public sealed record PublicCastingResponse(int? MinAge, int? MaxAge);
 
 public sealed record FormStatusResponse(FormState State, DateTime? OpensAt, DateTime? ClosesAt);
 
@@ -112,7 +116,7 @@ public static class EventMappings
         return new FormStatusResponse(FormSchedule.GetState(opens, closes, e.EndsAt, now, soldOut), opens, closes);
     }
 
-    /// <summary>Needs <see cref="Event.Departments"/> loaded; inactive teams are left out.</summary>
+    /// <summary>Needs <see cref="Event.Departments"/> and <see cref="Event.Castings"/> loaded; inactive teams are left out.</summary>
     public static EventResponse ToResponse(this Event e, DateTime now) => new(
         e.Slug, e.Name, e.StartsAt, e.EndsAt, e.Venue, e.MapUrl,
         e.ToFormStatus(OfeForm.Volunteering, now),
@@ -122,7 +126,8 @@ public static class EventMappings
             .Where(d => d.IsActive)
             .OrderBy(d => d.IsOther).ThenBy(d => d.Name, StringComparer.OrdinalIgnoreCase)
             .Select(d => new PublicDepartmentResponse(d.Id, d.Name, d.IsOther))
-            .ToList());
+            .ToList(),
+        e.Castings.Select(c => new PublicCastingResponse(c.MinAge, c.MaxAge)).FirstOrDefault());
 
     public static EditionListItemResponse ToListItem(this Event e) =>
         new(e.Id, e.Slug, e.Name, e.Status, e.StartsAt, e.EndsAt);
