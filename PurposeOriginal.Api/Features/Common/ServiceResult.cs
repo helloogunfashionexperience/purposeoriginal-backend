@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace PurposeOriginal.Api.Features.Common;
 
-public enum ServiceErrorKind { Validation, NotFound, Conflict, Forbidden, Unauthorized, TooManyRequests }
+public enum ServiceErrorKind { Validation, NotFound, Conflict, Forbidden, Unauthorized, TooManyRequests, PayloadTooLarge, UnsupportedMediaType }
 
 /// <summary>
 /// Why a service call failed. Field names in <see cref="Errors"/> use the JSON (camelCase) names.
@@ -27,6 +27,8 @@ public sealed record ServiceError(
         new(ServiceErrorKind.Forbidden, message, Extensions: extensions);
     public static ServiceError Unauthorized(string message) => new(ServiceErrorKind.Unauthorized, message);
     public static ServiceError TooManyRequests(string message) => new(ServiceErrorKind.TooManyRequests, message);
+    public static ServiceError PayloadTooLarge(string message) => new(ServiceErrorKind.PayloadTooLarge, message);
+    public static ServiceError UnsupportedMediaType(string message) => new(ServiceErrorKind.UnsupportedMediaType, message);
 }
 
 /// <summary>A value or a <see cref="ServiceError"/>. Services return this instead of throwing for expected failures.</summary>
@@ -72,6 +74,8 @@ public static class ServiceResultExtensions
             ServiceErrorKind.Forbidden => StatusCodes.Status403Forbidden,
             ServiceErrorKind.Unauthorized => StatusCodes.Status401Unauthorized,
             ServiceErrorKind.TooManyRequests => StatusCodes.Status429TooManyRequests,
+            ServiceErrorKind.PayloadTooLarge => StatusCodes.Status413PayloadTooLarge,
+            ServiceErrorKind.UnsupportedMediaType => StatusCodes.Status415UnsupportedMediaType,
             _ => throw new ArgumentOutOfRangeException(nameof(error)),
         };
 

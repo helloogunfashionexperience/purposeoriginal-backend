@@ -18,9 +18,6 @@ namespace PurposeOriginal.Api.Features.Ofe.Volunteers;
 /// <summary>A registration result: the response, and whether a new volunteer was created (201) or found (200).</summary>
 public sealed record VolunteerRegistration(VolunteerRegisteredResponse Response, bool Created);
 
-/// <summary>A generated file for download.</summary>
-public sealed record CsvFile(byte[] Content, string FileName, int RowCount);
-
 /// <summary>Volunteer sign-up (public) and the Volunteers screens (admin).</summary>
 public sealed class VolunteerService(
     AppDbContext db,
