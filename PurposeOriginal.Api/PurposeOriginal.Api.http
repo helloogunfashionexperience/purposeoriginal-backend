@@ -13,6 +13,8 @@
 @orderReference = paste-the-reference-from-a-booking
 @orderId = 00000000-0000-0000-0000-000000000000
 @ticketId = 00000000-0000-0000-0000-000000000000
+@userId = 00000000-0000-0000-0000-000000000000
+@emailId = 00000000-0000-0000-0000-000000000000
 
 ### ---------- Public ----------
 
@@ -359,6 +361,13 @@ POST {{host}}/api/admin/ofe/ticket-orders/{{orderId}}/resend-email
 ### Clear the "needs review" flag once dealt with (logged with the reason)
 POST {{host}}/api/admin/ofe/ticket-orders/{{orderId}}/resolve-review
 
+### Record a refund made in the Paystack dashboard: tickets become Void, places go back on sale (logged).
+### 409 already_refunded, ticket_checked_in, or not a paid order.
+POST {{host}}/api/admin/ofe/ticket-orders/{{orderId}}/refund
+Content-Type: application/json
+
+{ "reason": "Can't attend; refunded in Paystack on 3 Feb" }
+
 ### ---------- Admin: check-in ----------
 
 ### Check in a scanned ticket (or send ticketId instead of qrToken). 409 already_checked_in (when, by whom) or ticket_void.
@@ -372,3 +381,60 @@ GET {{host}}/api/admin/ofe/check-in/search?editionId={{editionId}}&q=tolu
 
 ### Printable guest list (every issued ticket, A–Z; logged)
 GET {{host}}/api/admin/ofe/guest-list.csv?editionId={{editionId}}
+
+### ---------- Admin: mailing list ----------
+
+### Subscribed people only. Optional: editionId, audience (Everyone, Volunteers, Models, Attendees), search, page, pageSize
+GET {{host}}/api/admin/mailing-list?editionId={{editionId}}&audience=Volunteers
+
+### The same audience as CSV for a mailing tool (logged)
+GET {{host}}/api/admin/mailing-list/export.csv?editionId={{editionId}}&audience=Everyone
+
+### ---------- Admin: emails ----------
+
+### Failed emails (default), with the last error. status=Pending shows what is waiting to be sent.
+GET {{host}}/api/admin/emails?status=Failed
+
+### Send one failed email again (logged)
+POST {{host}}/api/admin/emails/{{emailId}}/retry
+
+### Send every failed email again, e.g. after the provider was down (logged)
+POST {{host}}/api/admin/emails/retry-failed
+
+### ---------- Admin: users and roles (Super admin only) ----------
+
+### Every account: active first, A–Z, with last sign-in and lockout
+GET {{host}}/api/admin/users
+
+### One account
+GET {{host}}/api/admin/users/{{userId}}
+
+### Add staff with a temporary password (12+ characters); they must change it on first sign-in
+POST {{host}}/api/admin/users
+Content-Type: application/json
+
+{
+  "firstName": "Kemi",
+  "lastName": "Bello",
+  "email": "kemi@example.com",
+  "role": "Admin",
+  "temporaryPassword": "a-temporary-password"
+}
+
+### Name and role (SuperAdmin or Admin). A role change signs them out within a minute. 409 last_super_admin.
+PUT {{host}}/api/admin/users/{{userId}}
+Content-Type: application/json
+
+{ "firstName": "Kemi", "lastName": "Bello", "role": "SuperAdmin" }
+
+### Deactivate: can't sign in, sessions end within a minute. 409 own_account or last_super_admin.
+POST {{host}}/api/admin/users/{{userId}}/deactivate
+
+### Reactivate
+POST {{host}}/api/admin/users/{{userId}}/reactivate
+
+### New temporary password; clears a lockout and ends their sessions. 409 own_account (use Change password).
+POST {{host}}/api/admin/users/{{userId}}/reset-password
+Content-Type: application/json
+
+{ "temporaryPassword": "another-temporary-password" }
