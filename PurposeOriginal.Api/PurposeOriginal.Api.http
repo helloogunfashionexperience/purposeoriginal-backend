@@ -5,6 +5,9 @@
 @slug = ofe-2027
 @departmentId = 00000000-0000-0000-0000-000000000000
 @volunteerId = 00000000-0000-0000-0000-000000000000
+@fileId = 00000000-0000-0000-0000-000000000000
+@castingId = 00000000-0000-0000-0000-000000000000
+@applicationId = 00000000-0000-0000-0000-000000000000
 @unsubscribeToken = paste-a-token-from-the-subscribers-table
 
 ### ---------- Public ----------
@@ -51,6 +54,55 @@ POST {{host}}/api/subscribers/unsubscribe/{{unsubscribeToken}}
 
 ### A published edition by its link
 GET {{host}}/api/ofe/ofe-2027
+
+### Upload one portfolio file (repeat for Polaroid, Headshot, FullBody, WalkVideo; a fresh Turnstile token each time).
+### Photos: JPG/PNG/HEIC up to 10 MB, stored as JPEG (PNG stays PNG) without location data. Video: MP4/MOV up to 100 MB.
+### 201 { fileId, kind, contentType, sizeBytes }; 413 too large, 415 wrong type, 403 when the model call isn't open.
+POST {{host}}/api/ofe/{{slug}}/files
+Content-Type: multipart/form-data; boundary=----po123
+
+------po123
+Content-Disposition: form-data; name="kind"
+
+Headshot
+------po123
+Content-Disposition: form-data; name="turnstileToken"
+
+dev
+------po123
+Content-Disposition: form-data; name="file"; filename="headshot.jpg"
+Content-Type: image/jpeg
+
+< ./path/to/headshot.jpg
+------po123--
+
+### Delete an upload before submitting (the applicant replaced a photo). 409 once it's in a submitted application.
+DELETE {{host}}/api/ofe/{{slug}}/files/{{fileId}}
+
+### Submit the model application (the four file ids from the uploads). 201 { applicationId, status }.
+### Measurements: unit "metric" (cm, kg) or "imperial" (inches, lb). dressSize and comfortableInHeels are for women only.
+### yearsOfExperience and brandsWorkedWith are required when hasRunwayExperience is true. All three consents must be true.
+POST {{host}}/api/ofe/{{slug}}/model-applications
+Content-Type: application/json
+
+{
+  "turnstileToken": "dev",
+  "keepMeUpdated": false,
+  "aboutYou": { "firstName": "Ada", "lastName": "Okafor", "gender": "Female", "age": 22,
+                "email": "ada@example.com", "phoneNumber": "0803 123 4567" },
+  "measurements": { "unit": "metric", "height": 175, "weight": 58, "chestBust": 84, "waist": 64,
+                    "hips": 92, "shoulderWidth": 38, "shoeSize": "EU 39", "topSize": "S",
+                    "bottomSize": "8", "dressSize": "8" },
+  "lookAndStyle": { "skinTone": "Dark", "hairColour": "Black", "hairLength": "Medium",
+                    "willingToCutOrStyleHair": true, "openToCreativeDirection": true },
+  "experience": { "hasRunwayExperience": true, "yearsOfExperience": 2, "brandsWorkedWith": "Lagos Fashion Week",
+                  "hasProfessionalTraining": false, "comfortableInHeels": "Yes", "comfortableWithQuickChanges": true },
+  "portfolio": { "polaroidFileId": "{{fileId}}", "headshotFileId": "{{fileId}}",
+                 "fullBodyFileId": "{{fileId}}", "walkVideoFileId": "{{fileId}}",
+                 "instagramOrPortfolioUrl": "https://instagram.com/ada.walks" },
+  "health": { "medicalConditions": "None", "allergies": "None", "canStandForLongPeriods": true },
+  "consent": { "infoAccurate": true, "agreeToRules": true, "consentToDataStorage": true }
+}
 
 ### ---------- Sign-in ----------
 
@@ -180,3 +232,40 @@ PUT {{host}}/api/admin/ofe/volunteers/{{volunteerId}}/status
 Content-Type: application/json
 
 { "status": "Confirmed" }
+
+### ---------- Admin: model call ----------
+
+### An edition's model call: age range, selected-models WhatsApp link, number of applications
+GET {{host}}/api/admin/ofe/castings?editionId={{editionId}}
+
+### Edit it. The WhatsApp link is required before anyone can be marked Selected (it goes in their email).
+### Its open and close dates are the edition's casting dates (Editions screen).
+PUT {{host}}/api/admin/ofe/castings/{{castingId}}
+Content-Type: application/json
+
+{
+  "title": "OFE 2027 runway casting",
+  "minAge": 16,
+  "maxAge": null,
+  "selectedWhatsappUrl": "https://chat.whatsapp.com/your-invite-code"
+}
+
+### ---------- Admin: model applications ----------
+
+### List (newest first, no health answers). Optional: status, gender, minAge, maxAge, minHeightCm, maxHeightCm,
+### hasRunwayExperience, search (name, email or WhatsApp number), page, pageSize (max 200)
+GET {{host}}/api/admin/ofe/model-applications?editionId={{editionId}}&status=Submitted&page=1&pageSize=50
+
+### CSV of every application matching the same filters (no health answers; logged as an admin action)
+GET {{host}}/api/admin/ofe/model-applications/export.csv?editionId={{editionId}}
+
+### One application: every answer, photo and video links valid for 15 minutes (portfolio.linksExpireAt), and health
+### answers for staff allowed to see them
+GET {{host}}/api/admin/ofe/model-applications/{{applicationId}}
+
+### Change status: Submitted, Shortlisted, InvitedToCasting, Selected, NotSelected, Withdrawn.
+### Selected queues an email with the selected-models WhatsApp link. Records who changed it and when.
+PUT {{host}}/api/admin/ofe/model-applications/{{applicationId}}/status
+Content-Type: application/json
+
+{ "status": "Shortlisted" }
