@@ -9,12 +9,14 @@ using PurposeOriginal.Api.Data;
 using PurposeOriginal.Api.Data.Seed;
 using PurposeOriginal.Api.Domain.Users;
 using PurposeOriginal.Api.Features.Auth;
+using PurposeOriginal.Api.Features.Emails;
 using PurposeOriginal.Api.Features.Ofe.Events;
 using PurposeOriginal.Api.Features.Ofe.Models;
 using PurposeOriginal.Api.Features.Ofe.Tickets;
 using PurposeOriginal.Api.Features.Payments;
 using PurposeOriginal.Api.Features.Ofe.Volunteers;
 using PurposeOriginal.Api.Features.Subscribers;
+using PurposeOriginal.Api.Features.Users;
 using PurposeOriginal.Api.Infrastructure.Abuse;
 using PurposeOriginal.Api.Infrastructure.Auth;
 using PurposeOriginal.Api.Infrastructure.Common;
@@ -145,6 +147,9 @@ builder.Services.AddScoped<TicketOrderService>();
 builder.Services.AddScoped<TicketTypeService>();
 builder.Services.AddScoped<AdminTicketOrderService>();
 builder.Services.AddScoped<CheckInService>();
+builder.Services.AddScoped<AdminEmailService>();
+builder.Services.AddScoped<AdminMailingListService>();
+builder.Services.AddScoped<UserService>();
 
 // ---------- Payments ----------
 builder.Services.AddHttpClient<IPaystackClient, PaystackClient>(c => c.Timeout = TimeSpan.FromSeconds(20));

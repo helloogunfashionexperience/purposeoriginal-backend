@@ -56,6 +56,7 @@ public class TicketOrderConfiguration : IEntityTypeConfiguration<TicketOrder>
         o.HasIndex(x => x.Email);
 
         o.HasOne(x => x.TicketType).WithMany(t => t.Orders).HasForeignKey(x => x.TicketTypeId).OnDelete(DeleteBehavior.Restrict);
+        o.HasOne<Domain.Users.User>().WithMany().HasForeignKey(x => x.RefundedByUserId).OnDelete(DeleteBehavior.Restrict);
     }
 }
 

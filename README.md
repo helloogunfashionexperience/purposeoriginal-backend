@@ -111,12 +111,14 @@ PurposeOriginal.Api/
     Ofe/Models/    /api/ofe/{slug}/files, /api/ofe/{slug}/model-applications, /api/admin/ofe/castings, /api/admin/ofe/model-applications
     Ofe/Tickets/   /api/ofe/{slug}/ticket-orders, /api/ticket-orders/{reference}, /api/admin/ofe/ticket-types, ticket-orders, check-in, guest-list.csv
     Payments/      /api/payments/paystack/webhook, PaymentService (records payments, issues tickets)
-    Subscribers/   /api/subscribers (mailing list: subscribe, unsubscribe)
+    Subscribers/   /api/subscribers (subscribe, unsubscribe), /api/admin/mailing-list
+    Emails/        /api/admin/emails (failed emails, retry)
+    Users/         /api/admin/users (Super admin only)
     Locations/     /api/locations/states
   Infrastructure/  auth policies, rate limits, Turnstile, admin action log, email queue, jobs, reference lists
   Options/         typed settings
 PurposeOriginal.Api.Tests/
-  ArchitectureTests.cs, Unit/, Auth/, Ofe/, Subscribers/, Emails/, Locations/
+  ArchitectureTests.cs, Unit/, Auth/, Ofe/, Subscribers/, Emails/, Locations/, Users/
 ```
 
 ## Accounts and sessions
@@ -158,4 +160,22 @@ PurposeOriginal.Api.Tests/
 - **QR codes:** each ticket has a random 32-character token; the confirmation page draws it as a QR code. The ticket email links to the confirmation page rather than embedding QR images.
 - **Check-in:** by scanned token or by picking a ticket from the search; each ticket gets in once (one atomic update), and a second scan says when and by whom. `guest-list.csv` lists every issued ticket for printing in case the venue's internet fails. Exports are logged.
 - **Paystack setup (before ticket sales open):** set the webhook URL to `https://{api host}/api/payments/paystack/webhook` in the Paystack dashboard (Settings → API Keys & Webhooks), set `Paystack__SecretKey`, `Paystack__WebhookSigningSecret` and `Tickets__ConfirmationPageBaseUrl`, then buy a test ticket with a Paystack test card. Locally, a tunnel (for example `cloudflared tunnel --url https://localhost:7230`) lets Paystack reach the webhook; without one, the confirmation page's verify still marks orders paid.
-- **Not decided yet:** who pays the Paystack fee (the amount sent is price × quantity). Refunds arrive with the next milestone; until then a flagged double or late payment is refunded by hand in Paystack.
+- **Refunds:** the money is refunded in the Paystack dashboard; then staff record it with `POST /api/admin/ofe/ticket-orders/{id}/refund`. The order becomes `Refunded` (who and when are saved), its tickets become `Void` (the door refuses them) and the places go back on sale. Paid orders only, and not once a ticket has been checked in. A double payment is different: refund the extra payment in Paystack and clear the review flag; the order stays paid.
+- **Not decided yet:** who pays the Paystack fee (the amount sent is price × quantity).
+
+## Mailing list
+
+- `GET /api/admin/mailing-list` lists **subscribed** people only (unsubscribed people never appear). Narrow it with `editionId` and `audience`: `Volunteers`, `Models` or `Attendees` (paid, not refunded) are matched by email against those tables; `Everyone` with an edition means anyone who took part in it in any of those ways.
+- `export.csv` gives the same audience for a mailing tool. Each export is logged. Sending from the API comes later.
+
+## Failed emails
+
+- `GET /api/admin/emails` lists Failed emails by default (6 failed tries), with the last error but never the message body. `status=Pending` shows what is waiting, which is everything while no provider is connected.
+- `POST /api/admin/emails/{id}/retry` puts one Failed email back in the queue with a fresh set of tries; `POST /api/admin/emails/retry-failed` does it for all of them (for example after the provider was down). Both are logged.
+
+## Users and roles
+
+- `/api/admin/users` is for the Super admin only. They can create staff accounts with a temporary password, which the person must change on first sign-in. They can also change a name or role, deactivate, reactivate, and reset a password. A reset sets a new temporary password and clears a lockout.
+- Accounts are never deleted, only deactivated, so "checked in by" and "refunded by" keep their names.
+- A role change, deactivation or password reset ends that person's sessions within a minute; they sign in again with the new role.
+- The last active Super admin can't be demoted or deactivated. Nobody can deactivate or reset their own account here; they use Change password instead. If every Super admin is locked out anyway, `Seed__ResetAdminPassword` is the way back in.

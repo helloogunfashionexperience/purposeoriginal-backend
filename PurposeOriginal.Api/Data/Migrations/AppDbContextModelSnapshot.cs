@@ -902,6 +902,14 @@ namespace PurposeOriginal.Api.Data.Migrations
                         .HasColumnType("character varying(64)")
                         .HasColumnName("reference");
 
+                    b.Property<DateTime?>("RefundedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("refunded_at");
+
+                    b.Property<Guid?>("RefundedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("refunded_by_user_id");
+
                     b.Property<DateTime?>("ReservedUntil")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("reserved_until");
@@ -934,6 +942,9 @@ namespace PurposeOriginal.Api.Data.Migrations
                     b.HasIndex("Reference")
                         .IsUnique()
                         .HasDatabaseName("ix_ticket_orders_reference");
+
+                    b.HasIndex("RefundedByUserId")
+                        .HasDatabaseName("ix_ticket_orders_refunded_by_user_id");
 
                     b.HasIndex("Status", "ReservedUntil")
                         .HasDatabaseName("ix_ticket_orders_status_reserved_until");
@@ -1541,6 +1552,12 @@ namespace PurposeOriginal.Api.Data.Migrations
 
             modelBuilder.Entity("PurposeOriginal.Api.Domain.Ofe.Tickets.TicketOrder", b =>
                 {
+                    b.HasOne("PurposeOriginal.Api.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("RefundedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_ticket_orders_asp_net_users_refunded_by_user_id");
+
                     b.HasOne("PurposeOriginal.Api.Domain.Ofe.Tickets.TicketType", "TicketType")
                         .WithMany("Orders")
                         .HasForeignKey("TicketTypeId")
