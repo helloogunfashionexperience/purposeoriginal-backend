@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace PurposeOriginal.Api.Features.Common;
 
-public enum ServiceErrorKind { Validation, NotFound, Conflict, Forbidden, Unauthorized, TooManyRequests, PayloadTooLarge, UnsupportedMediaType }
+public enum ServiceErrorKind { Validation, NotFound, Conflict, Forbidden, Unauthorized, TooManyRequests, PayloadTooLarge, UnsupportedMediaType, ServiceUnavailable }
 
 /// <summary>
 /// Why a service call failed. Field names in <see cref="Errors"/> use the JSON (camelCase) names.
@@ -22,13 +22,16 @@ public sealed record ServiceError(
         new(ServiceErrorKind.Validation, "One or more fields are invalid.", errors);
 
     public static ServiceError NotFound(string what) => new(ServiceErrorKind.NotFound, $"{what} not found.");
-    public static ServiceError Conflict(string message) => new(ServiceErrorKind.Conflict, message);
+    public static ServiceError Conflict(string message, IReadOnlyDictionary<string, object?>? extensions = null) =>
+        new(ServiceErrorKind.Conflict, message, Extensions: extensions);
     public static ServiceError Forbidden(string message, IReadOnlyDictionary<string, object?>? extensions = null) =>
         new(ServiceErrorKind.Forbidden, message, Extensions: extensions);
     public static ServiceError Unauthorized(string message) => new(ServiceErrorKind.Unauthorized, message);
     public static ServiceError TooManyRequests(string message) => new(ServiceErrorKind.TooManyRequests, message);
     public static ServiceError PayloadTooLarge(string message) => new(ServiceErrorKind.PayloadTooLarge, message);
     public static ServiceError UnsupportedMediaType(string message) => new(ServiceErrorKind.UnsupportedMediaType, message);
+    /// <summary>503: an outside service we depend on (e.g. Paystack) is unavailable; the caller can try again.</summary>
+    public static ServiceError ServiceUnavailable(string message) => new(ServiceErrorKind.ServiceUnavailable, message);
 }
 
 /// <summary>A value or a <see cref="ServiceError"/>. Services return this instead of throwing for expected failures.</summary>
@@ -76,6 +79,7 @@ public static class ServiceResultExtensions
             ServiceErrorKind.TooManyRequests => StatusCodes.Status429TooManyRequests,
             ServiceErrorKind.PayloadTooLarge => StatusCodes.Status413PayloadTooLarge,
             ServiceErrorKind.UnsupportedMediaType => StatusCodes.Status415UnsupportedMediaType,
+            ServiceErrorKind.ServiceUnavailable => StatusCodes.Status503ServiceUnavailable,
             _ => throw new ArgumentOutOfRangeException(nameof(error)),
         };
 
