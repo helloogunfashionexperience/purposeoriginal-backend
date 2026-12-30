@@ -9,6 +9,10 @@
 @castingId = 00000000-0000-0000-0000-000000000000
 @applicationId = 00000000-0000-0000-0000-000000000000
 @unsubscribeToken = paste-a-token-from-the-subscribers-table
+@ticketTypeId = 00000000-0000-0000-0000-000000000000
+@orderReference = paste-the-reference-from-a-booking
+@orderId = 00000000-0000-0000-0000-000000000000
+@ticketId = 00000000-0000-0000-0000-000000000000
 
 ### ---------- Public ----------
 
@@ -103,6 +107,38 @@ Content-Type: application/json
   "health": { "medicalConditions": "None", "allergies": "None", "canStandForLongPeriods": true },
   "consent": { "infoAccurate": true, "agreeToRules": true, "consentToDataStorage": true }
 }
+
+### Book a place (ticket type ids come from GET /api/ofe/{slug} → ticketTypes).
+### Free: 201 { reference, status: Paid }; this email already booked → 200 { alreadyBooked: true } and the ticket email again.
+### Paid: 201 { reference, status: Reserved, authorizationUrl, reservedUntil }; send the buyer to authorizationUrl.
+### 409 sold_out, 403 registration not open, 503 payment couldn't start.
+POST {{host}}/api/ofe/{{slug}}/ticket-orders
+Content-Type: application/json
+
+{
+  "ticketTypeId": "{{ticketTypeId}}",
+  "quantity": 1,
+  "firstName": "Tolu",
+  "lastName": "Adeyemi",
+  "email": "tolu@example.com",
+  "phoneNumber": "0803 123 4567",
+  "keepMeUpdated": false,
+  "turnstileToken": "XXXX.DUMMY.TOKEN.XXXX"
+}
+
+### Confirmation page (Paystack sends buyers back to {Tickets:ConfirmationPageBaseUrl}/{reference}).
+### A Reserved order is checked with Paystack first. Tickets with QR tokens only once Paid.
+GET {{host}}/api/ticket-orders/{{orderReference}}
+
+### "Try again": a new Paystack checkout for the same booking while the hold lasts. 409 already_paid or hold_ended.
+POST {{host}}/api/ticket-orders/{{orderReference}}/pay
+
+### Paystack webhook (Paystack calls this; it needs a valid signature, so it's only useful with a real Paystack event)
+POST {{host}}/api/payments/paystack/webhook
+Content-Type: application/json
+x-paystack-signature: hex-hmac-sha512-of-the-body
+
+{ "event": "charge.success", "data": { "reference": "PO-…", "status": "success", "amount": 2000000, "currency": "NGN" } }
 
 ### ---------- Sign-in ----------
 
@@ -269,3 +305,70 @@ PUT {{host}}/api/admin/ofe/model-applications/{{applicationId}}/status
 Content-Type: application/json
 
 { "status": "Shortlisted" }
+
+### ---------- Admin: ticket types ----------
+
+### Types of an edition (cheapest first) with allocated (paid + held) and sold (paid) counts
+GET {{host}}/api/admin/ofe/ticket-types?editionId={{editionId}}
+
+### Add a type. Prices in kobo (N20,000 = 2000000; Paystack's minimum is 10000). Free (0) types are one per order.
+POST {{host}}/api/admin/ofe/ticket-types
+Content-Type: application/json
+
+{
+  "editionId": "{{editionId}}",
+  "name": "VIP",
+  "description": "Front rows and a goodie bag",
+  "priceKobo": 2000000,
+  "quantity": 100,
+  "maxPerOrder": 5,
+  "isActive": true
+}
+
+### Edit a type. A new price applies to new bookings only; quantity can't go below the places already taken.
+PUT {{host}}/api/admin/ofe/ticket-types/{{ticketTypeId}}
+Content-Type: application/json
+
+{
+  "name": "VIP",
+  "description": "Front rows and a goodie bag",
+  "priceKobo": 2000000,
+  "quantity": 120,
+  "maxPerOrder": 5,
+  "isActive": true
+}
+
+### Delete a type nobody has booked (409 otherwise: switch it off instead)
+DELETE {{host}}/api/admin/ofe/ticket-types/{{ticketTypeId}}
+
+### ---------- Admin: ticket orders ----------
+
+### List (newest first). Optional: ticketTypeId, status (Reserved, Paid, Expired, Cancelled, Refunded),
+### needsReview=true (late or double payments), search (name, email, WhatsApp number or reference), page, pageSize
+GET {{host}}/api/admin/ofe/ticket-orders?editionId={{editionId}}&needsReview=true&page=1&pageSize=50
+
+### CSV of every order matching the same filters (logged as an admin action)
+GET {{host}}/api/admin/ofe/ticket-orders/export.csv?editionId={{editionId}}&status=Paid
+
+### One order: tickets (no QR codes), payment attempts, review reason
+GET {{host}}/api/admin/ofe/ticket-orders/{{orderId}}
+
+### Send the ticket email again, to the order's own address (paid orders only; logged)
+POST {{host}}/api/admin/ofe/ticket-orders/{{orderId}}/resend-email
+
+### Clear the "needs review" flag once dealt with (logged with the reason)
+POST {{host}}/api/admin/ofe/ticket-orders/{{orderId}}/resolve-review
+
+### ---------- Admin: check-in ----------
+
+### Check in a scanned ticket (or send ticketId instead of qrToken). 409 already_checked_in (when, by whom) or ticket_void.
+POST {{host}}/api/admin/ofe/check-in
+Content-Type: application/json
+
+{ "editionId": "{{editionId}}", "qrToken": "0123456789ABCDEF0123456789ABCDEF" }
+
+### When a QR won't scan: search by name, email, WhatsApp number or booking reference (up to 20)
+GET {{host}}/api/admin/ofe/check-in/search?editionId={{editionId}}&q=tolu
+
+### Printable guest list (every issued ticket, A–Z; logged)
+GET {{host}}/api/admin/ofe/guest-list.csv?editionId={{editionId}}

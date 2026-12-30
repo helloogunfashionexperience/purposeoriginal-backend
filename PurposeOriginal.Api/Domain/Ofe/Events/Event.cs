@@ -1,5 +1,6 @@
 using PurposeOriginal.Api.Domain.Common;
 using PurposeOriginal.Api.Domain.Ofe.Models;
+using PurposeOriginal.Api.Domain.Ofe.Tickets;
 using PurposeOriginal.Api.Domain.Ofe.Volunteers;
 
 namespace PurposeOriginal.Api.Domain.Ofe.Events;
@@ -29,4 +30,5 @@ public class Event : BaseEntity
 
     public List<VolunteerDepartment> Departments { get; set; } = [];
     public List<Casting> Castings { get; set; } = [];   // one per edition for now
+    public List<TicketType> TicketTypes { get; set; } = [];
 }

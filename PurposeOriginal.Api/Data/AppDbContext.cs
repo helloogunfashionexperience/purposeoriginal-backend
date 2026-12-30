@@ -4,8 +4,10 @@ using Microsoft.EntityFrameworkCore;
 using PurposeOriginal.Api.Domain.Common;
 using PurposeOriginal.Api.Domain.Files;
 using PurposeOriginal.Api.Domain.Mailing;
+using PurposeOriginal.Api.Domain.Payments;
 using PurposeOriginal.Api.Domain.Ofe.Events;
 using PurposeOriginal.Api.Domain.Ofe.Models;
+using PurposeOriginal.Api.Domain.Ofe.Tickets;
 using PurposeOriginal.Api.Domain.Ofe.Volunteers;
 using PurposeOriginal.Api.Domain.Users;
 
@@ -26,6 +28,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, TimeProvider t
     public DbSet<StoredFile> StoredFiles => Set<StoredFile>();
     public DbSet<Casting> Castings => Set<Casting>();
     public DbSet<ModelApplication> ModelApplications => Set<ModelApplication>();
+    public DbSet<TicketType> TicketTypes => Set<TicketType>();
+    public DbSet<TicketOrder> TicketOrders => Set<TicketOrder>();
+    public DbSet<Ticket> Tickets => Set<Ticket>();
+    public DbSet<Payment> Payments => Set<Payment>();
 
     /// <summary>
     /// ASP.NET Data Protection keys (they sign the staff session cookie). Kept in the database so sessions survive

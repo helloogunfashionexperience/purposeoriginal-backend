@@ -65,7 +65,7 @@ In development, use user-secrets. In production, use environment variables (`__`
 | `Turnstile__Enabled`, `Turnstile__SecretKey` | Cloudflare Turnstile on public forms. Must be on in production |
 | `RateLimits__LoginPerMinute`, `RateLimits__PublicFormPerMinute` | Per-IP limits (defaults 10 and 20) |
 | `RateLimits__PerEmailPer10Minutes` | Per-email limit on public forms (default 5), on top of the per-IP limit |
-| `Jobs__Enabled` | Background jobs: email sending and old-email cleanup (only when an email sender exists), and the hourly cleanup of unused uploads. On by default |
+| `Jobs__Enabled` | Background jobs: email sending and old-email cleanup (only when an email sender exists), the hourly cleanup of unused uploads, and expiring unpaid ticket holds (every minute). On by default |
 | `Storage__Provider` | `R2` (default) or `Local`. `Local` keeps files in a folder and is refused in Production |
 | `Storage__R2__AccountId`, `__AccessKeyId`, `__SecretAccessKey`, `__Bucket` | Cloudflare R2 bucket for uploads (private). Required in Production; the API won't start without them |
 | `Storage__Local__RootPath` | Folder for `Local` (default `App_Data/uploads`, ignored by git) |
@@ -73,7 +73,12 @@ In development, use user-secrets. In production, use environment variables (`__`
 | `Database__MigrateOnStartup` | Apply migrations at startup (Development only by default) |
 | `OpenApi__Enabled` | Serve `/openapi/*.json` and `/scalar` (Development and staging) |
 
-Later milestones add `Paystack__*`, `Tickets__HoldMinutes` and the email provider settings.
+| `Paystack__SecretKey` | Paystack secret key (`sk_test_…` while testing, `sk_live_…` for real sales). Without it, paid tickets return 503; free ones still work |
+| `Paystack__WebhookSigningSecret` | Paystack's webhook signing secret (`whsec_…`), for the newer `Paystack-Signature` header. Optional: without it, webhooks are checked with the legacy `x-paystack-signature` header and the secret key |
+| `Tickets__ConfirmationPageBaseUrl` | The frontend's confirmation page, e.g. `https://ofe.example/tickets`. Paystack sends buyers back to `{this}/{orderReference}`, and the ticket email links there. Required for paid tickets |
+| `Tickets__HoldMinutes` | How long a paid booking holds its places while the buyer pays (default 15) |
+
+The email provider settings come with the provider.
 
 ## House rules
 
@@ -103,6 +108,9 @@ PurposeOriginal.Api/
     Auth/          /api/auth: login, logout, me, change-password
     Ofe/Events/    /api/ofe (public) and /api/admin/ofe/editions
     Ofe/Volunteers/ /api/ofe/{slug}/volunteers, /api/admin/ofe/departments, /api/admin/ofe/volunteers
+    Ofe/Models/    /api/ofe/{slug}/files, /api/ofe/{slug}/model-applications, /api/admin/ofe/castings, /api/admin/ofe/model-applications
+    Ofe/Tickets/   /api/ofe/{slug}/ticket-orders, /api/ticket-orders/{reference}, /api/admin/ofe/ticket-types, ticket-orders, check-in, guest-list.csv
+    Payments/      /api/payments/paystack/webhook, PaymentService (records payments, issues tickets)
     Subscribers/   /api/subscribers (mailing list: subscribe, unsubscribe)
     Locations/     /api/locations/states
   Infrastructure/  auth policies, rate limits, Turnstile, admin action log, email queue, jobs, reference lists
@@ -138,3 +146,16 @@ PurposeOriginal.Api.Tests/
 - **Cleanup:** `CleanupPendingFilesJob` runs hourly and deletes Pending files older than 24 hours (stored file first, then the row). Attached files are never deleted.
 - **Viewing:** staff get links that work for 15 minutes, made fresh on each request. With `Local` storage they point at `/dev-files?token=…` (signed, expiring); with R2 they are presigned R2 links.
 - **R2 setup (before the model call opens):** a private bucket and an API token limited to it (Object Read & Write). Not yet tested against a real account.
+
+## Tickets and payments
+
+- **Stock:** places are taken with one atomic update (`allocated + q <= quantity`), so parallel bookings never oversell. "Allocated" counts paid tickets and active holds; "sold" counts paid ones.
+- **Free types:** one place per email per type (a unique index enforces it), issued at once with the attendee's name, and the ticket email is queued in the same save. Booking again with the same email returns `alreadyBooked: true` with no reference and sends the ticket email again, so typing someone's email never shows their QR codes.
+- **Paid types:** up to the type's maximum per order (VIP 5) and 10 paid tickets per email per edition. The order is `Reserved` for `Tickets__HoldMinutes`, then the API starts a Paystack checkout and returns `authorizationUrl`. Each attempt is its own `Payment` row with its own reference (`PO-…`); the order reference stays the same and is what the confirmation page uses. If Paystack can't start, the order is cancelled, its places are released and the API returns 503.
+- **Getting paid:** tickets are issued when the webhook arrives or when the confirmation page loads and Paystack's verify says the payment succeeded, whichever comes first. The order row is locked while a payment is recorded, so each payment issues tickets once. A payment for the wrong amount or currency issues nothing and flags the order.
+- **Try again:** `POST /api/ticket-orders/{reference}/pay` checks the last attempt first (409 `already_paid` if it went through), then starts a new one. Earlier attempts are still honoured if they succeed later.
+- **Holds ending:** `ExpireReservationsJob` (every minute) expires unpaid holds and puts their places back on sale. Money arriving after that is still honoured: places are added back even if that oversells, and the order is flagged for review. A second successful payment on a paid order is flagged too, so staff can refund it in Paystack.
+- **QR codes:** each ticket has a random 32-character token; the confirmation page draws it as a QR code. The ticket email links to the confirmation page rather than embedding QR images.
+- **Check-in:** by scanned token or by picking a ticket from the search; each ticket gets in once (one atomic update), and a second scan says when and by whom. `guest-list.csv` lists every issued ticket for printing in case the venue's internet fails. Exports are logged.
+- **Paystack setup (before ticket sales open):** set the webhook URL to `https://{api host}/api/payments/paystack/webhook` in the Paystack dashboard (Settings → API Keys & Webhooks), set `Paystack__SecretKey`, `Paystack__WebhookSigningSecret` and `Tickets__ConfirmationPageBaseUrl`, then buy a test ticket with a Paystack test card. Locally, a tunnel (for example `cloudflared tunnel --url https://localhost:7230`) lets Paystack reach the webhook; without one, the confirmation page's verify still marks orders paid.
+- **Not decided yet:** who pays the Paystack fee (the amount sent is price × quantity). Refunds arrive with the next milestone; until then a flagged double or late payment is refunded by hand in Paystack.

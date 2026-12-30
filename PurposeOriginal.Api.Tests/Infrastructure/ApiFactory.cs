@@ -8,6 +8,7 @@ using Microsoft.Extensions.Logging;
 using PurposeOriginal.Api.Data;
 using PurposeOriginal.Api.Domain.Users;
 using PurposeOriginal.Api.Infrastructure.Email;
+using PurposeOriginal.Api.Infrastructure.Payments;
 using Testcontainers.PostgreSql;
 
 namespace PurposeOriginal.Api.Tests.Infrastructure;
@@ -26,6 +27,11 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
     public TestClock Clock { get; } = new();
     public TestEmailSender Email { get; } = new();
+    public FakePaystack Paystack { get; } = new();
+
+    public const string PaystackSecretKey = "sk_test_purpose_original";
+    public const string PaystackSigningSecret = "whsec_purpose_original_test";
+    public const string ConfirmationPageBaseUrl = "https://ofe.test/tickets";
     public TestLogs AdminActions { get; } = new("AdminAction");
 
     /// <summary>Uploaded files for this test run; deleted with the factory.</summary>
@@ -53,6 +59,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("Jobs:Enabled", "false");   // tests run the email processor and cleanup directly
         builder.UseSetting("Storage:Provider", "Local");
         builder.UseSetting("Storage:Local:RootPath", UploadsPath);
+        builder.UseSetting("Paystack:SecretKey", PaystackSecretKey);
+        builder.UseSetting("Paystack:WebhookSigningSecret", PaystackSigningSecret);
+        builder.UseSetting("Tickets:ConfirmationPageBaseUrl", ConfirmationPageBaseUrl);
 
         builder.ConfigureLogging(logging => logging.AddProvider(AdminActions));
 
@@ -61,6 +70,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             services.RemoveAll<TimeProvider>();
             services.AddSingleton<TimeProvider>(Clock);
             services.AddSingleton<IEmailSender>(Email);
+            services.RemoveAll<IPaystackClient>();
+            services.AddSingleton<IPaystackClient>(Paystack);
         });
     }
 

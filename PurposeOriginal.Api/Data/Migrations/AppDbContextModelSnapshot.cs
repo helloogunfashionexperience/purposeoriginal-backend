@@ -783,6 +783,243 @@ namespace PurposeOriginal.Api.Data.Migrations
                     b.ToTable("model_applications", (string)null);
                 });
 
+            modelBuilder.Entity("PurposeOriginal.Api.Domain.Ofe.Tickets.Ticket", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime?>("CheckedInAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("checked_in_at");
+
+                    b.Property<Guid?>("CheckedInByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("checked_in_by_user_id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("HolderName")
+                        .IsRequired()
+                        .HasMaxLength(201)
+                        .HasColumnType("character varying(201)")
+                        .HasColumnName("holder_name");
+
+                    b.Property<int>("Number")
+                        .HasColumnType("integer")
+                        .HasColumnName("number");
+
+                    b.Property<Guid>("OrderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("order_id");
+
+                    b.Property<string>("QrToken")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("qr_token");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_tickets");
+
+                    b.HasIndex("CheckedInByUserId")
+                        .HasDatabaseName("ix_tickets_checked_in_by_user_id");
+
+                    b.HasIndex("QrToken")
+                        .IsUnique()
+                        .HasDatabaseName("ix_tickets_qr_token");
+
+                    b.HasIndex("OrderId", "Number")
+                        .IsUnique()
+                        .HasDatabaseName("ix_tickets_order_id_number");
+
+                    b.ToTable("tickets", (string)null);
+                });
+
+            modelBuilder.Entity("PurposeOriginal.Api.Domain.Ofe.Tickets.TicketOrder", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<long>("AmountKobo")
+                        .HasColumnType("bigint")
+                        .HasColumnName("amount_kobo");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(254)
+                        .HasColumnType("citext")
+                        .HasColumnName("email");
+
+                    b.Property<string>("FirstName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("first_name");
+
+                    b.Property<string>("LastName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("last_name");
+
+                    b.Property<DateTime?>("PaidAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("paid_at");
+
+                    b.Property<string>("PhoneNumber")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("phone_number");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("integer")
+                        .HasColumnName("quantity");
+
+                    b.Property<string>("Reference")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("reference");
+
+                    b.Property<DateTime?>("ReservedUntil")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("reserved_until");
+
+                    b.Property<string>("ReviewReason")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("review_reason");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("TicketTypeId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("ticket_type_id");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_ticket_orders");
+
+                    b.HasIndex("Email")
+                        .HasDatabaseName("ix_ticket_orders_email");
+
+                    b.HasIndex("Reference")
+                        .IsUnique()
+                        .HasDatabaseName("ix_ticket_orders_reference");
+
+                    b.HasIndex("Status", "ReservedUntil")
+                        .HasDatabaseName("ix_ticket_orders_status_reserved_until");
+
+                    b.HasIndex("TicketTypeId", "Email")
+                        .IsUnique()
+                        .HasDatabaseName("ix_ticket_orders_one_free_per_email")
+                        .HasFilter("amount_kobo = 0");
+
+                    b.ToTable("ticket_orders", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_ticket_orders_amount", "amount_kobo >= 0");
+
+                            t.HasCheckConstraint("ck_ticket_orders_quantity", "quantity BETWEEN 1 AND 10");
+                        });
+                });
+
+            modelBuilder.Entity("PurposeOriginal.Api.Domain.Ofe.Tickets.TicketType", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("Allocated")
+                        .HasColumnType("integer")
+                        .HasColumnName("allocated");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("description");
+
+                    b.Property<Guid>("EventId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("event_id");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<int>("MaxPerOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("max_per_order");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("citext")
+                        .HasColumnName("name");
+
+                    b.Property<long>("PriceKobo")
+                        .HasColumnType("bigint")
+                        .HasColumnName("price_kobo");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("integer")
+                        .HasColumnName("quantity");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_ticket_types");
+
+                    b.HasIndex("EventId", "Name")
+                        .IsUnique()
+                        .HasDatabaseName("ix_ticket_types_event_id_name");
+
+                    b.ToTable("ticket_types", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_ticket_types_free_one_per_order", "price_kobo > 0 OR max_per_order = 1");
+
+                            t.HasCheckConstraint("ck_ticket_types_max_per_order", "max_per_order BETWEEN 1 AND 10");
+
+                            t.HasCheckConstraint("ck_ticket_types_price", "price_kobo >= 0");
+
+                            t.HasCheckConstraint("ck_ticket_types_quantity", "quantity >= 0 AND allocated >= 0");
+                        });
+                });
+
             modelBuilder.Entity("PurposeOriginal.Api.Domain.Ofe.Volunteers.Volunteer", b =>
                 {
                     b.Property<Guid>("Id")
@@ -931,6 +1168,77 @@ namespace PurposeOriginal.Api.Data.Migrations
                     b.ToTable("volunteer_departments", null, t =>
                         {
                             t.HasCheckConstraint("ck_volunteer_departments_active_needs_link", "NOT is_active OR whatsapp_url IS NOT NULL");
+                        });
+                });
+
+            modelBuilder.Entity("PurposeOriginal.Api.Domain.Payments.Payment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<long>("AmountKobo")
+                        .HasColumnType("bigint")
+                        .HasColumnName("amount_kobo");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)")
+                        .HasColumnName("currency");
+
+                    b.Property<string>("Gateway")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("gateway");
+
+                    b.Property<Guid>("OrderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("order_id");
+
+                    b.Property<DateTime?>("PaidAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("paid_at");
+
+                    b.Property<string>("RawPayload")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("raw_payload");
+
+                    b.Property<string>("Reference")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("reference");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_payments");
+
+                    b.HasIndex("OrderId")
+                        .HasDatabaseName("ix_payments_order_id");
+
+                    b.HasIndex("Reference")
+                        .IsUnique()
+                        .HasDatabaseName("ix_payments_reference");
+
+                    b.ToTable("payments", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_payments_amount", "amount_kobo > 0");
                         });
                 });
 
@@ -1213,6 +1521,48 @@ namespace PurposeOriginal.Api.Data.Migrations
                     b.Navigation("WalkVideoFile");
                 });
 
+            modelBuilder.Entity("PurposeOriginal.Api.Domain.Ofe.Tickets.Ticket", b =>
+                {
+                    b.HasOne("PurposeOriginal.Api.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("CheckedInByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_tickets_asp_net_users_checked_in_by_user_id");
+
+                    b.HasOne("PurposeOriginal.Api.Domain.Ofe.Tickets.TicketOrder", "Order")
+                        .WithMany("Tickets")
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_tickets_ticket_orders_order_id");
+
+                    b.Navigation("Order");
+                });
+
+            modelBuilder.Entity("PurposeOriginal.Api.Domain.Ofe.Tickets.TicketOrder", b =>
+                {
+                    b.HasOne("PurposeOriginal.Api.Domain.Ofe.Tickets.TicketType", "TicketType")
+                        .WithMany("Orders")
+                        .HasForeignKey("TicketTypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_ticket_orders_ticket_types_ticket_type_id");
+
+                    b.Navigation("TicketType");
+                });
+
+            modelBuilder.Entity("PurposeOriginal.Api.Domain.Ofe.Tickets.TicketType", b =>
+                {
+                    b.HasOne("PurposeOriginal.Api.Domain.Ofe.Events.Event", "Event")
+                        .WithMany("TicketTypes")
+                        .HasForeignKey("EventId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_ticket_types_events_event_id");
+
+                    b.Navigation("Event");
+                });
+
             modelBuilder.Entity("PurposeOriginal.Api.Domain.Ofe.Volunteers.Volunteer", b =>
                 {
                     b.HasOne("PurposeOriginal.Api.Domain.Ofe.Volunteers.VolunteerDepartment", "Department")
@@ -1246,16 +1596,42 @@ namespace PurposeOriginal.Api.Data.Migrations
                     b.Navigation("Event");
                 });
 
+            modelBuilder.Entity("PurposeOriginal.Api.Domain.Payments.Payment", b =>
+                {
+                    b.HasOne("PurposeOriginal.Api.Domain.Ofe.Tickets.TicketOrder", "Order")
+                        .WithMany("Payments")
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_payments_ticket_orders_order_id");
+
+                    b.Navigation("Order");
+                });
+
             modelBuilder.Entity("PurposeOriginal.Api.Domain.Ofe.Events.Event", b =>
                 {
                     b.Navigation("Castings");
 
                     b.Navigation("Departments");
+
+                    b.Navigation("TicketTypes");
                 });
 
             modelBuilder.Entity("PurposeOriginal.Api.Domain.Ofe.Models.Casting", b =>
                 {
                     b.Navigation("Applications");
+                });
+
+            modelBuilder.Entity("PurposeOriginal.Api.Domain.Ofe.Tickets.TicketOrder", b =>
+                {
+                    b.Navigation("Payments");
+
+                    b.Navigation("Tickets");
+                });
+
+            modelBuilder.Entity("PurposeOriginal.Api.Domain.Ofe.Tickets.TicketType", b =>
+                {
+                    b.Navigation("Orders");
                 });
 
             modelBuilder.Entity("PurposeOriginal.Api.Domain.Ofe.Volunteers.VolunteerDepartment", b =>
