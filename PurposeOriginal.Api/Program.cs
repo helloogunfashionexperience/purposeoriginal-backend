@@ -9,10 +9,13 @@ using PurposeOriginal.Api.Data;
 using PurposeOriginal.Api.Data.Seed;
 using PurposeOriginal.Api.Domain.Users;
 using PurposeOriginal.Api.Features.Auth;
+using PurposeOriginal.Api.Features.Common;
 using PurposeOriginal.Api.Features.Emails;
+using PurposeOriginal.Api.Features.Ofe.Content;
 using PurposeOriginal.Api.Features.Ofe.Events;
 using PurposeOriginal.Api.Features.Ofe.Models;
 using PurposeOriginal.Api.Features.Ofe.Tickets;
+using PurposeOriginal.Api.Features.Partners;
 using PurposeOriginal.Api.Features.Payments;
 using PurposeOriginal.Api.Features.Ofe.Volunteers;
 using PurposeOriginal.Api.Features.Subscribers;
@@ -150,6 +153,11 @@ builder.Services.AddScoped<CheckInService>();
 builder.Services.AddScoped<AdminEmailService>();
 builder.Services.AddScoped<AdminMailingListService>();
 builder.Services.AddScoped<UserService>();
+builder.Services.AddScoped<PublicImageService>();
+builder.Services.AddScoped<EditionContentService>();
+builder.Services.AddScoped<AnnouncementService>();
+builder.Services.AddScoped<GalleryService>();
+builder.Services.AddScoped<PartnerEnquiryService>();
 
 // ---------- Payments ----------
 builder.Services.AddHttpClient<IPaystackClient, PaystackClient>(c => c.Timeout = TimeSpan.FromSeconds(20));
@@ -163,13 +171,18 @@ if (storage.IsLocal)
         throw new InvalidOperationException("Storage:Provider Local is for development and tests only; use R2 in production.");
     builder.Services.AddSingleton<LocalDiskFileStorage>();
     builder.Services.AddSingleton<IFileStorage>(sp => sp.GetRequiredService<LocalDiskFileStorage>());
+    builder.Services.AddSingleton<LocalPublicFileStorage>();
+    builder.Services.AddSingleton<IPublicFileStorage>(sp => sp.GetRequiredService<LocalPublicFileStorage>());
 }
 else
 {
     // Fail at startup, not on the first upload.
     if (builder.Environment.IsProduction() && !storage.R2.IsConfigured)
         throw new InvalidOperationException("Storage:R2:AccountId, AccessKeyId, SecretAccessKey and Bucket must be set in production.");
+    if (builder.Environment.IsProduction() && !storage.Public.IsConfiguredFor(storage.R2))
+        throw new InvalidOperationException("Storage:Public:Bucket and Storage:Public:BaseUrl must be set in production (public images).");
     builder.Services.AddSingleton<IFileStorage, R2FileStorage>();
+    builder.Services.AddSingleton<IPublicFileStorage, R2PublicFileStorage>();
 }
 
 // ---------- Email queue ----------
@@ -205,6 +218,18 @@ app.UseStatusCodePages();
 if (!app.Environment.IsDevelopment())
     app.UseHsts();
 app.UseHttpsRedirection();
+
+// Development and tests: public images from the local folder (production serves them from the public bucket).
+if (storage.IsLocal)
+{
+    var media = app.Services.GetRequiredService<LocalPublicFileStorage>().Root;
+    Directory.CreateDirectory(media);
+    app.UseStaticFiles(new StaticFileOptions
+    {
+        FileProvider = new Microsoft.Extensions.FileProviders.PhysicalFileProvider(media),
+        RequestPath = LocalPublicFileStorage.RequestPath,
+    });
+}
 
 app.UseCors();
 app.UseAuthentication();

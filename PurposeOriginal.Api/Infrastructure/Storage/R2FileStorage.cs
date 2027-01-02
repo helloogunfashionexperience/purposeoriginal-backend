@@ -24,16 +24,7 @@ public sealed class R2FileStorage : IFileStorage, IDisposable
                 "Storage:Provider is R2 but Storage:R2:AccountId, AccessKeyId, SecretAccessKey or Bucket is missing.");
 
         _bucket = r2.Bucket!;
-        _s3 = new AmazonS3Client(
-            new BasicAWSCredentials(r2.AccessKeyId, r2.SecretAccessKey),
-            new AmazonS3Config
-            {
-                ServiceURL = $"https://{r2.AccountId}.r2.cloudflarestorage.com",
-                ForcePathStyle = true,
-                AuthenticationRegion = "auto",
-                RequestChecksumCalculation = RequestChecksumCalculation.WHEN_REQUIRED,
-                ResponseChecksumValidation = ResponseChecksumValidation.WHEN_REQUIRED,
-            });
+        _s3 = CreateClient(r2);
     }
 
     public async Task SaveAsync(string key, Stream content, string contentType, CancellationToken ct = default)
@@ -63,6 +54,18 @@ public sealed class R2FileStorage : IFileStorage, IDisposable
             Expires = DateTime.UtcNow.Add(lifetime),
             ResponseHeaderOverrides = { ContentType = contentType },
         }));
+
+    /// <summary>An S3 client for the R2 account (both the private and the public bucket use it).</summary>
+    internal static AmazonS3Client CreateClient(R2StorageOptions r2) => new(
+        new BasicAWSCredentials(r2.AccessKeyId, r2.SecretAccessKey),
+        new AmazonS3Config
+        {
+            ServiceURL = $"https://{r2.AccountId}.r2.cloudflarestorage.com",
+            ForcePathStyle = true,
+            AuthenticationRegion = "auto",
+            RequestChecksumCalculation = RequestChecksumCalculation.WHEN_REQUIRED,
+            ResponseChecksumValidation = ResponseChecksumValidation.WHEN_REQUIRED,
+        });
 
     public void Dispose() => _s3.Dispose();
 }

@@ -70,9 +70,10 @@ In development, use user-secrets. In production, use environment variables (`__`
 | `Storage__R2__AccountId`, `__AccessKeyId`, `__SecretAccessKey`, `__Bucket` | Cloudflare R2 bucket for uploads (private). Required in Production; the API won't start without them |
 | `Storage__Local__RootPath` | Folder for `Local` (default `App_Data/uploads`, ignored by git) |
 | `Storage__ViewLinkMinutes` | How long staff links to photos and videos work (default 15) |
+| `Storage__Public__Bucket`, `Storage__Public__BaseUrl` | Second R2 bucket, public, for images anyone may see (covers, people, sponsor logos, updates, gallery), and its public address (custom domain or `r2.dev`). Uses the same R2 account and keys. Required in Production with `R2` |
+| `Storage__Public__LocalRootPath` | Folder for public images with `Local` (default `App_Data/public-media`), served at `/media`. Set `Storage__Public__BaseUrl` too if the site reads images from another address |
 | `Database__MigrateOnStartup` | Apply migrations at startup (Development only by default) |
 | `OpenApi__Enabled` | Serve `/openapi/*.json` and `/scalar` (Development and staging) |
-
 | `Paystack__SecretKey` | Paystack secret key (`sk_test_…` while testing, `sk_live_…` for real sales). Without it, paid tickets return 503; free ones still work |
 | `Paystack__WebhookSigningSecret` | Paystack's webhook signing secret (`whsec_…`), for the newer `Paystack-Signature` header. Optional: without it, webhooks are checked with the legacy `x-paystack-signature` header and the secret key |
 | `Tickets__ConfirmationPageBaseUrl` | The frontend's confirmation page, e.g. `https://ofe.example/tickets`. Paystack sends buyers back to `{this}/{orderReference}`, and the ticket email links there. Required for paid tickets |
@@ -104,12 +105,14 @@ PurposeOriginal.Api/
   Domain/          entities and enums (Users, Ofe/Events, ...)
   Data/            AppDbContext, entity configurations, migrations, seeds
   Features/        one folder per feature, public and admin endpoints together
-    Common/        AdminControllerBase, ServiceResult
+    Common/        AdminControllerBase, ServiceResult, PublicImageService
     Auth/          /api/auth: login, logout, me, change-password
     Ofe/Events/    /api/ofe (public) and /api/admin/ofe/editions
     Ofe/Volunteers/ /api/ofe/{slug}/volunteers, /api/admin/ofe/departments, /api/admin/ofe/volunteers
     Ofe/Models/    /api/ofe/{slug}/files, /api/ofe/{slug}/model-applications, /api/admin/ofe/castings, /api/admin/ofe/model-applications
     Ofe/Tickets/   /api/ofe/{slug}/ticket-orders, /api/ticket-orders/{reference}, /api/admin/ofe/ticket-types, ticket-orders, check-in, guest-list.csv
+    Ofe/Content/   edition page content (text, cover, programme, people, sponsors), updates, gallery: /api/ofe/editions, /api/ofe/announcements, /api/ofe/{slug}/gallery and /api/admin/ofe/...
+    Partners/      /api/partner-enquiries, /api/admin/partner-enquiries
     Payments/      /api/payments/paystack/webhook, PaymentService (records payments, issues tickets)
     Subscribers/   /api/subscribers (subscribe, unsubscribe), /api/admin/mailing-list
     Emails/        /api/admin/emails (failed emails, retry)
@@ -118,7 +121,7 @@ PurposeOriginal.Api/
   Infrastructure/  auth policies, rate limits, Turnstile, admin action log, email queue, jobs, reference lists
   Options/         typed settings
 PurposeOriginal.Api.Tests/
-  ArchitectureTests.cs, Unit/, Auth/, Ofe/, Subscribers/, Emails/, Locations/, Users/
+  ArchitectureTests.cs, Unit/, Auth/, Ofe/, Subscribers/, Emails/, Locations/, Users/, Partners/
 ```
 
 ## Accounts and sessions
@@ -179,3 +182,18 @@ PurposeOriginal.Api.Tests/
 - Accounts are never deleted, only deactivated, so "checked in by" and "refunded by" keep their names.
 - A role change, deactivation or password reset ends that person's sessions within a minute; they sign in again with the new role.
 - The last active Super admin can't be demoted or deactivated. Nobody can deactivate or reset their own account here; they use Change password instead. If every Super admin is locked out anyway, `Seed__ResetAdminPassword` is the way back in.
+
+## Edition pages, updates and gallery
+
+- **What an edition page shows** comes with `GET /api/ofe/{slug}` (and `/api/ofe/current`): theme, description, highlights, a video link, the cover image, the programme (by start time), people (speakers, designers, performers, mentors) and sponsors (in the order staff set, with a free-text tier such as "Headline" or "Gold"). Staff edit these under `/api/admin/ofe/editions/{id}/…`, on Draft and Published editions alike. Text is plain; blank lines separate paragraphs.
+- **Archive:** `GET /api/ofe/editions` lists Published editions that have ended, newest first, with their number of gallery albums.
+- **Updates** (`Announcement` in code): general or about one edition. `publishedAt` null is a draft; a future time schedules it. The public sees an update once its time has passed and, if it's about an edition, once that edition is Published. `GET /api/ofe/announcements?edition={slug}` lists them newest first, with a short excerpt.
+- **Gallery:** albums per edition with a category (Runway, Models, Designers, …). Albums start hidden, so staff can upload first, then publish. The public sees published albums that have photos; the photo with the lowest sort order is the cover. Deleting an album deletes its photos and their files; ask for confirmation first.
+- **Images:** one per request (multipart field `file`), JPG, PNG or HEIC up to 10 MB. Each is cleaned like the model photos (upright, all metadata including GPS removed, HEIC to JPEG) and shrunk: covers, update images and gallery photos to 2400 px on the longest side, people's photos to 1200 px, logos to 800 px. PNG stays PNG, so logos keep transparent backgrounds. Responses give `{ url, width, height }`; reserve the width and height on the page so it doesn't jump. Each upload gets a new random name, so files can be cached forever; replacing or removing an image deletes the old file.
+- **Where images live:** a second R2 bucket with public access, separate from the private uploads bucket. In Development they go to `App_Data/public-media` and are served at `/media`.
+- **Public bucket setup (before the content pages go live):** create a second bucket, turn on public access (a custom domain such as `media.{domain}` is better than `r2.dev`, which is rate-limited), give the existing API token access to it, and set `Storage__Public__Bucket` and `Storage__Public__BaseUrl`. Not yet tested against a real account.
+
+## Partner enquiries
+
+- `POST /api/partner-enquiries` is the "Become a partner" form (name, organisation, email, optional phone, message, optional `editionSlug`), with Turnstile and the usual per-IP and per-email limits. It saves the enquiry and sends no email.
+- Staff see them at `/api/admin/partner-enquiries` (newest first; filter by status or edition; search name, organisation or email) and mark each `New`, `Contacted` or `Closed`. Who changed it and when are saved and logged.

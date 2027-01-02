@@ -21,6 +21,10 @@ public sealed class EventsController(EventService events) : ControllerBase
         return e is null ? Problem(title: "No published edition yet.", statusCode: 404) : Ok(e);
     }
 
+    /// <summary>The archive (OFE-04): Published editions that have ended, newest first.</summary>
+    [HttpGet("editions")]
+    public Task<IReadOnlyList<ArchivedEditionResponse>> Past(CancellationToken ct) => events.ListPastAsync(ct);
+
     [HttpGet("{slug}")]
     [ProducesResponseType<EventResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]

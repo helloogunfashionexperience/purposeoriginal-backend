@@ -22,6 +22,11 @@ public class EventConfiguration : IEntityTypeConfiguration<Event>
         e.Property(x => x.Venue).HasMaxLength(300);
         e.Property(x => x.MapUrl).HasMaxLength(2000);
         e.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
+        e.Property(x => x.Theme).HasMaxLength(200);
+        e.Property(x => x.Description).HasMaxLength(5000);
+        e.Property(x => x.Highlights).HasMaxLength(5000);
+        e.Property(x => x.VideoUrl).HasMaxLength(2000);
+        e.OwnsOne(x => x.Cover, ImageColumns.Configure);
     }
 
     /// <summary>A close date needs an open date, and close comes after open.</summary>

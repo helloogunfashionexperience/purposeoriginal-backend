@@ -5,10 +5,12 @@ using Microsoft.EntityFrameworkCore;
 using PurposeOriginal.Api.Features.Auth;
 using PurposeOriginal.Api.Features.Common;
 using PurposeOriginal.Api.Features.Locations;
+using PurposeOriginal.Api.Features.Ofe.Content;
 using PurposeOriginal.Api.Features.Ofe.Events;
 using PurposeOriginal.Api.Features.Ofe.Models;
 using PurposeOriginal.Api.Features.Ofe.Tickets;
 using PurposeOriginal.Api.Features.Ofe.Volunteers;
+using PurposeOriginal.Api.Features.Partners;
 using PurposeOriginal.Api.Features.Payments;
 using PurposeOriginal.Api.Features.Subscribers;
 
@@ -37,6 +39,9 @@ public class ArchitectureTests
         nameof(ModelApplicationsController),
         nameof(TicketOrdersController),
         nameof(PaystackWebhookController),
+        nameof(AnnouncementsController),
+        nameof(GalleryController),
+        nameof(PartnerEnquiriesController),
     ];
 
     [Fact]
