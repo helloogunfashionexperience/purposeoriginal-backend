@@ -15,6 +15,13 @@
 @ticketId = 00000000-0000-0000-0000-000000000000
 @userId = 00000000-0000-0000-0000-000000000000
 @emailId = 00000000-0000-0000-0000-000000000000
+@programmeItemId = 00000000-0000-0000-0000-000000000000
+@personId = 00000000-0000-0000-0000-000000000000
+@sponsorId = 00000000-0000-0000-0000-000000000000
+@announcementId = 00000000-0000-0000-0000-000000000000
+@albumId = 00000000-0000-0000-0000-000000000000
+@photoId = 00000000-0000-0000-0000-000000000000
+@enquiryId = 00000000-0000-0000-0000-000000000000
 
 ### ---------- Public ----------
 
@@ -141,6 +148,35 @@ Content-Type: application/json
 x-paystack-signature: hex-hmac-sha512-of-the-body
 
 { "event": "charge.success", "data": { "reference": "PO-…", "status": "success", "amount": 2000000, "currency": "NGN" } }
+
+### The archive: Published editions that have ended, newest first
+GET {{host}}/api/ofe/editions
+
+### Updates, newest first (all, or one edition's with ?edition=)
+GET {{host}}/api/ofe/announcements?edition={{slug}}&page=1&pageSize=12
+
+### One update
+GET {{host}}/api/ofe/announcements/{{announcementId}}
+
+### An edition's gallery: published albums with photos, each with a cover and a count
+GET {{host}}/api/ofe/{{slug}}/gallery
+
+### One album's photos
+GET {{host}}/api/ofe/gallery/{{albumId}}
+
+### "Become a partner" (saved for the team; no email). 204 on success.
+POST {{host}}/api/partner-enquiries
+Content-Type: application/json
+
+{
+  "name": "Tolu Adeyemi",
+  "organisation": "Adire House",
+  "email": "tolu@example.com",
+  "phoneNumber": "0803 123 4567",
+  "message": "We'd like to sponsor the runway.",
+  "editionSlug": "{{slug}}",
+  "turnstileToken": "XXXX.DUMMY.TOKEN.XXXX"
+}
 
 ### ---------- Sign-in ----------
 
@@ -438,3 +474,240 @@ POST {{host}}/api/admin/users/{{userId}}/reset-password
 Content-Type: application/json
 
 { "temporaryPassword": "another-temporary-password" }
+
+### ---------- Admin: edition page content ----------
+
+### Theme, description, highlights, video link, cover
+GET {{host}}/api/admin/ofe/editions/{{editionId}}/content
+
+### Send every field; null or "" clears one. Plain text: blank lines separate paragraphs.
+PUT {{host}}/api/admin/ofe/editions/{{editionId}}/content
+Content-Type: application/json
+
+{
+  "theme": "Roots & Runways",
+  "description": "Two days of fashion in Abeokuta.\n\nRunway shows, exhibitions and masterclasses.",
+  "highlights": null,
+  "videoUrl": "https://www.youtube.com/watch?v=XXXX"
+}
+
+### Cover image (JPG, PNG or HEIC up to 10 MB; replaces the old one)
+PUT {{host}}/api/admin/ofe/editions/{{editionId}}/cover
+Content-Type: multipart/form-data; boundary=----po123
+
+------po123
+Content-Disposition: form-data; name="file"; filename="cover.jpg"
+Content-Type: image/jpeg
+
+< ./path/to/cover.jpg
+------po123--
+
+### Remove the cover
+DELETE {{host}}/api/admin/ofe/editions/{{editionId}}/cover
+
+### Programme, by start time
+GET {{host}}/api/admin/ofe/editions/{{editionId}}/programme
+
+### Add a programme item (endsAt, description, location optional)
+POST {{host}}/api/admin/ofe/editions/{{editionId}}/programme
+Content-Type: application/json
+
+{
+  "startsAt": "2027-12-01T15:00:00+01:00",
+  "endsAt": "2027-12-01T17:00:00+01:00",
+  "title": "Runway: emerging designers",
+  "description": "Ten designers from Ogun State",
+  "location": "Main hall"
+}
+
+### Edit a programme item (send every field)
+PUT {{host}}/api/admin/ofe/programme/{{programmeItemId}}
+Content-Type: application/json
+
+{ "startsAt": "2027-12-01T16:00:00+01:00", "title": "Runway finale" }
+
+### Delete a programme item
+DELETE {{host}}/api/admin/ofe/programme/{{programmeItemId}}
+
+### People (speakers, designers, performers, mentors), in page order
+GET {{host}}/api/admin/ofe/editions/{{editionId}}/people
+
+### Add a person (goes last unless sortOrder is given); add the photo afterwards
+POST {{host}}/api/admin/ofe/editions/{{editionId}}/people
+Content-Type: application/json
+
+{
+  "name": "Ada Obi",
+  "role": "Designer",
+  "title": "Founder, Adire House",
+  "bio": "Ada makes adire for the runway.",
+  "linkUrl": "https://instagram.com/adirehouse"
+}
+
+### Edit a person (leave sortOrder out to keep the position)
+PUT {{host}}/api/admin/ofe/people/{{personId}}
+Content-Type: application/json
+
+{ "name": "Ada Obi", "role": "Designer", "title": "Creative director, Adire House", "sortOrder": 0 }
+
+### Person's photo (shrunk to 1200 px)
+PUT {{host}}/api/admin/ofe/people/{{personId}}/photo
+Content-Type: multipart/form-data; boundary=----po123
+
+------po123
+Content-Disposition: form-data; name="file"; filename="ada.jpg"
+Content-Type: image/jpeg
+
+< ./path/to/ada.jpg
+------po123--
+
+### Remove the photo / delete the person (deletes the photo file too)
+DELETE {{host}}/api/admin/ofe/people/{{personId}}/photo
+
+###
+DELETE {{host}}/api/admin/ofe/people/{{personId}}
+
+### Sponsors, in page order
+GET {{host}}/api/admin/ofe/editions/{{editionId}}/sponsors
+
+### Add a sponsor (tier is free text)
+POST {{host}}/api/admin/ofe/editions/{{editionId}}/sponsors
+Content-Type: application/json
+
+{ "name": "Big Bank", "tier": "Headline", "websiteUrl": "https://bank.example" }
+
+### Edit a sponsor
+PUT {{host}}/api/admin/ofe/sponsors/{{sponsorId}}
+Content-Type: application/json
+
+{ "name": "Big Bank", "tier": "Headline", "websiteUrl": "https://bank.example", "sortOrder": 0 }
+
+### Sponsor logo (shrunk to 800 px; PNG keeps transparency)
+PUT {{host}}/api/admin/ofe/sponsors/{{sponsorId}}/logo
+Content-Type: multipart/form-data; boundary=----po123
+
+------po123
+Content-Disposition: form-data; name="file"; filename="logo.png"
+Content-Type: image/png
+
+< ./path/to/logo.png
+------po123--
+
+### Remove the logo / delete the sponsor
+DELETE {{host}}/api/admin/ofe/sponsors/{{sponsorId}}/logo
+
+###
+DELETE {{host}}/api/admin/ofe/sponsors/{{sponsorId}}
+
+### ---------- Admin: updates ----------
+
+### Drafts and scheduled first, then published. Filters: editionId, state (Draft, Scheduled, Published)
+GET {{host}}/api/admin/ofe/announcements?state=Draft&page=1&pageSize=50
+
+### One update
+GET {{host}}/api/admin/ofe/announcements/{{announcementId}}
+
+### New update: publishedAt null = draft, now = publish, future = scheduled. editionId null = general
+POST {{host}}/api/admin/ofe/announcements
+Content-Type: application/json
+
+{
+  "editionId": "{{editionId}}",
+  "title": "Model casting is open",
+  "body": "Apply by 28 February.\n\nCasting day is in March.",
+  "publishedAt": null
+}
+
+### Edit (send every field; publishedAt null unpublishes)
+PUT {{host}}/api/admin/ofe/announcements/{{announcementId}}
+Content-Type: application/json
+
+{
+  "editionId": "{{editionId}}",
+  "title": "Model casting is open",
+  "body": "Apply by 28 February.",
+  "publishedAt": "2027-01-20T09:00:00+01:00"
+}
+
+### Image for an update (shrunk to 2400 px)
+PUT {{host}}/api/admin/ofe/announcements/{{announcementId}}/image
+Content-Type: multipart/form-data; boundary=----po123
+
+------po123
+Content-Disposition: form-data; name="file"; filename="update.jpg"
+Content-Type: image/jpeg
+
+< ./path/to/update.jpg
+------po123--
+
+### Remove the image / delete the update
+DELETE {{host}}/api/admin/ofe/announcements/{{announcementId}}/image
+
+###
+DELETE {{host}}/api/admin/ofe/announcements/{{announcementId}}
+
+### ---------- Admin: gallery ----------
+
+### An edition's albums (published or not) with counts and covers
+GET {{host}}/api/admin/ofe/editions/{{editionId}}/gallery
+
+### New album (hidden until isPublished is true). Categories: Runway, Models, Designers, Exhibitions,
+### Masterclasses, RedCarpet, BehindTheScenes, Audience, Vendors, Speakers
+POST {{host}}/api/admin/ofe/editions/{{editionId}}/gallery
+Content-Type: application/json
+
+{ "title": "Runway night", "category": "Runway", "isPublished": false }
+
+### One album with its photos
+GET {{host}}/api/admin/ofe/gallery/albums/{{albumId}}
+
+### Edit or publish an album
+PUT {{host}}/api/admin/ofe/gallery/albums/{{albumId}}
+Content-Type: application/json
+
+{ "title": "Runway night", "category": "Runway", "isPublished": true }
+
+### Delete an album with all its photos
+DELETE {{host}}/api/admin/ofe/gallery/albums/{{albumId}}
+
+### Add one photo at the end (caption and altText optional)
+POST {{host}}/api/admin/ofe/gallery/albums/{{albumId}}/photos
+Content-Type: multipart/form-data; boundary=----po123
+
+------po123
+Content-Disposition: form-data; name="caption"
+
+Opening look
+------po123
+Content-Disposition: form-data; name="altText"
+
+Model in a green adire gown on the runway
+------po123
+Content-Disposition: form-data; name="file"; filename="runway-01.jpg"
+Content-Type: image/jpeg
+
+< ./path/to/runway-01.jpg
+------po123--
+
+### Caption, alt text and position (the lowest sortOrder is the cover)
+PUT {{host}}/api/admin/ofe/gallery/photos/{{photoId}}
+Content-Type: application/json
+
+{ "caption": "Opening look", "altText": "Model in a green adire gown", "sortOrder": 0 }
+
+### Delete a photo
+DELETE {{host}}/api/admin/ofe/gallery/photos/{{photoId}}
+
+### ---------- Admin: partner enquiries ----------
+
+### Newest first. Filters: status (New, Contacted, Closed), editionId, search
+GET {{host}}/api/admin/partner-enquiries?status=New&page=1&pageSize=50
+
+### One enquiry
+GET {{host}}/api/admin/partner-enquiries/{{enquiryId}}
+
+### Mark as contacted (or New, Closed); who and when are saved
+PUT {{host}}/api/admin/partner-enquiries/{{enquiryId}}/status
+Content-Type: application/json
+
+{ "status": "Contacted" }
