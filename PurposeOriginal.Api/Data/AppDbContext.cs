@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using PurposeOriginal.Api.Domain.Ofe.Content;
+using PurposeOriginal.Api.Domain.Partners;
 using PurposeOriginal.Api.Domain.Common;
 using PurposeOriginal.Api.Domain.Files;
 using PurposeOriginal.Api.Domain.Mailing;
@@ -32,6 +34,13 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, TimeProvider t
     public DbSet<TicketOrder> TicketOrders => Set<TicketOrder>();
     public DbSet<Ticket> Tickets => Set<Ticket>();
     public DbSet<Payment> Payments => Set<Payment>();
+    public DbSet<ProgrammeItem> ProgrammeItems => Set<ProgrammeItem>();
+    public DbSet<EventPerson> EventPeople => Set<EventPerson>();
+    public DbSet<EventSponsor> EventSponsors => Set<EventSponsor>();
+    public DbSet<Announcement> Announcements => Set<Announcement>();
+    public DbSet<GalleryAlbum> GalleryAlbums => Set<GalleryAlbum>();
+    public DbSet<GalleryPhoto> GalleryPhotos => Set<GalleryPhoto>();
+    public DbSet<PartnerEnquiry> PartnerEnquiries => Set<PartnerEnquiry>();
 
     /// <summary>
     /// ASP.NET Data Protection keys (they sign the staff session cookie). Kept in the database so sessions survive
@@ -73,6 +82,12 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, TimeProvider t
         StampTimes();
         return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
     }
+
+    /// <summary>
+    /// Marks a row as changed so the next save stamps its UpdatedAt. Needed when only an owned value (e.g. an image)
+    /// changed: EF tracks that as its own entry and leaves the owner Unchanged.
+    /// </summary>
+    public void Touch(BaseEntity entity) => Entry(entity).Property(e => e.UpdatedAt).IsModified = true;
 
     private void StampTimes()
     {

@@ -381,6 +381,306 @@ namespace PurposeOriginal.Api.Data.Migrations
                     b.ToTable("subscribers", (string)null);
                 });
 
+            modelBuilder.Entity("PurposeOriginal.Api.Domain.Ofe.Content.Announcement", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasMaxLength(10000)
+                        .HasColumnType("character varying(10000)")
+                        .HasColumnName("body");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("EventId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("event_id");
+
+                    b.Property<DateTime?>("PublishedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("published_at");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("title");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_announcements");
+
+                    b.HasIndex("EventId")
+                        .HasDatabaseName("ix_announcements_event_id");
+
+                    b.HasIndex("PublishedAt")
+                        .HasDatabaseName("ix_announcements_published_at");
+
+                    b.ToTable("announcements", (string)null);
+                });
+
+            modelBuilder.Entity("PurposeOriginal.Api.Domain.Ofe.Content.EventPerson", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Bio")
+                        .HasMaxLength(1500)
+                        .HasColumnType("character varying(1500)")
+                        .HasColumnName("bio");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("EventId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("event_id");
+
+                    b.Property<string>("LinkUrl")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("link_url");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("role");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("sort_order");
+
+                    b.Property<string>("Title")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("title");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_event_people");
+
+                    b.HasIndex("EventId", "SortOrder")
+                        .HasDatabaseName("ix_event_people_event_id_sort_order");
+
+                    b.ToTable("event_people", (string)null);
+                });
+
+            modelBuilder.Entity("PurposeOriginal.Api.Domain.Ofe.Content.EventSponsor", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("EventId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("event_id");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("name");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("sort_order");
+
+                    b.Property<string>("Tier")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("tier");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<string>("WebsiteUrl")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("website_url");
+
+                    b.HasKey("Id")
+                        .HasName("pk_event_sponsors");
+
+                    b.HasIndex("EventId", "SortOrder")
+                        .HasDatabaseName("ix_event_sponsors_event_id_sort_order");
+
+                    b.ToTable("event_sponsors", (string)null);
+                });
+
+            modelBuilder.Entity("PurposeOriginal.Api.Domain.Ofe.Content.GalleryAlbum", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("category");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("EventId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("event_id");
+
+                    b.Property<bool>("IsPublished")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_published");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("sort_order");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("title");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_gallery_albums");
+
+                    b.HasIndex("EventId", "SortOrder")
+                        .HasDatabaseName("ix_gallery_albums_event_id_sort_order");
+
+                    b.ToTable("gallery_albums", (string)null);
+                });
+
+            modelBuilder.Entity("PurposeOriginal.Api.Domain.Ofe.Content.GalleryPhoto", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AlbumId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("album_id");
+
+                    b.Property<string>("AltText")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("alt_text");
+
+                    b.Property<string>("Caption")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("caption");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("sort_order");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_gallery_photos");
+
+                    b.HasIndex("AlbumId", "SortOrder")
+                        .HasDatabaseName("ix_gallery_photos_album_id_sort_order");
+
+                    b.ToTable("gallery_photos", (string)null);
+                });
+
+            modelBuilder.Entity("PurposeOriginal.Api.Domain.Ofe.Content.ProgrammeItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("description");
+
+                    b.Property<DateTime?>("EndsAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ends_at");
+
+                    b.Property<Guid>("EventId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("event_id");
+
+                    b.Property<string>("Location")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("location");
+
+                    b.Property<DateTime>("StartsAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("starts_at");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("title");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_programme_items");
+
+                    b.HasIndex("EventId", "StartsAt")
+                        .HasDatabaseName("ix_programme_items_event_id_starts_at");
+
+                    b.ToTable("programme_items", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_programme_items_ends_after_starts", "ends_at IS NULL OR ends_at > starts_at");
+                        });
+                });
+
             modelBuilder.Entity("PurposeOriginal.Api.Domain.Ofe.Events.Event", b =>
                 {
                     b.Property<Guid>("Id")
@@ -400,9 +700,19 @@ namespace PurposeOriginal.Api.Data.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
+                    b.Property<string>("Description")
+                        .HasMaxLength(5000)
+                        .HasColumnType("character varying(5000)")
+                        .HasColumnName("description");
+
                     b.Property<DateTime>("EndsAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("ends_at");
+
+                    b.Property<string>("Highlights")
+                        .HasMaxLength(5000)
+                        .HasColumnType("character varying(5000)")
+                        .HasColumnName("highlights");
 
                     b.Property<string>("MapUrl")
                         .HasMaxLength(2000)
@@ -443,6 +753,11 @@ namespace PurposeOriginal.Api.Data.Migrations
                         .HasColumnType("character varying(20)")
                         .HasColumnName("status");
 
+                    b.Property<string>("Theme")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("theme");
+
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
@@ -451,6 +766,11 @@ namespace PurposeOriginal.Api.Data.Migrations
                         .HasMaxLength(300)
                         .HasColumnType("character varying(300)")
                         .HasColumnName("venue");
+
+                    b.Property<string>("VideoUrl")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("video_url");
 
                     b.Property<DateTime?>("VolunteeringClosesAt")
                         .HasColumnType("timestamp with time zone")
@@ -1182,6 +1502,83 @@ namespace PurposeOriginal.Api.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("PurposeOriginal.Api.Domain.Partners.PartnerEnquiry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(254)
+                        .HasColumnType("citext")
+                        .HasColumnName("email");
+
+                    b.Property<Guid?>("EventId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("event_id");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasMaxLength(3000)
+                        .HasColumnType("character varying(3000)")
+                        .HasColumnName("message");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("Organisation")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("organisation");
+
+                    b.Property<string>("PhoneNumber")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("phone_number");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<DateTime?>("StatusChangedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("status_changed_at");
+
+                    b.Property<Guid?>("StatusChangedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("status_changed_by_user_id");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_partner_enquiries");
+
+                    b.HasIndex("EventId")
+                        .HasDatabaseName("ix_partner_enquiries_event_id");
+
+                    b.HasIndex("StatusChangedByUserId")
+                        .HasDatabaseName("ix_partner_enquiries_status_changed_by_user_id");
+
+                    b.HasIndex("Status", "CreatedAt")
+                        .HasDatabaseName("ix_partner_enquiries_status_created_at");
+
+                    b.ToTable("partner_enquiries", (string)null);
+                });
+
             modelBuilder.Entity("PurposeOriginal.Api.Domain.Payments.Payment", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1472,6 +1869,266 @@ namespace PurposeOriginal.Api.Data.Migrations
                     b.Navigation("SourceEvent");
                 });
 
+            modelBuilder.Entity("PurposeOriginal.Api.Domain.Ofe.Content.Announcement", b =>
+                {
+                    b.HasOne("PurposeOriginal.Api.Domain.Ofe.Events.Event", "Event")
+                        .WithMany()
+                        .HasForeignKey("EventId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_announcements_events_event_id");
+
+                    b.OwnsOne("PurposeOriginal.Api.Domain.Common.StoredImage", "Image", b1 =>
+                        {
+                            b1.Property<Guid>("AnnouncementId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("id");
+
+                            b1.Property<string>("ContentType")
+                                .IsRequired()
+                                .HasMaxLength(50)
+                                .HasColumnType("character varying(50)")
+                                .HasColumnName("image_content_type");
+
+                            b1.Property<int>("Height")
+                                .HasColumnType("integer")
+                                .HasColumnName("image_height");
+
+                            b1.Property<string>("Key")
+                                .IsRequired()
+                                .HasMaxLength(300)
+                                .HasColumnType("character varying(300)")
+                                .HasColumnName("image_key");
+
+                            b1.Property<int>("Width")
+                                .HasColumnType("integer")
+                                .HasColumnName("image_width");
+
+                            b1.HasKey("AnnouncementId");
+
+                            b1.ToTable("announcements");
+
+                            b1.WithOwner()
+                                .HasForeignKey("AnnouncementId")
+                                .HasConstraintName("fk_announcements_announcements_id");
+                        });
+
+                    b.Navigation("Event");
+
+                    b.Navigation("Image");
+                });
+
+            modelBuilder.Entity("PurposeOriginal.Api.Domain.Ofe.Content.EventPerson", b =>
+                {
+                    b.HasOne("PurposeOriginal.Api.Domain.Ofe.Events.Event", "Event")
+                        .WithMany("People")
+                        .HasForeignKey("EventId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_event_people_events_event_id");
+
+                    b.OwnsOne("PurposeOriginal.Api.Domain.Common.StoredImage", "Photo", b1 =>
+                        {
+                            b1.Property<Guid>("EventPersonId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("id");
+
+                            b1.Property<string>("ContentType")
+                                .IsRequired()
+                                .HasMaxLength(50)
+                                .HasColumnType("character varying(50)")
+                                .HasColumnName("photo_content_type");
+
+                            b1.Property<int>("Height")
+                                .HasColumnType("integer")
+                                .HasColumnName("photo_height");
+
+                            b1.Property<string>("Key")
+                                .IsRequired()
+                                .HasMaxLength(300)
+                                .HasColumnType("character varying(300)")
+                                .HasColumnName("photo_key");
+
+                            b1.Property<int>("Width")
+                                .HasColumnType("integer")
+                                .HasColumnName("photo_width");
+
+                            b1.HasKey("EventPersonId");
+
+                            b1.ToTable("event_people");
+
+                            b1.WithOwner()
+                                .HasForeignKey("EventPersonId")
+                                .HasConstraintName("fk_event_people_event_people_id");
+                        });
+
+                    b.Navigation("Event");
+
+                    b.Navigation("Photo");
+                });
+
+            modelBuilder.Entity("PurposeOriginal.Api.Domain.Ofe.Content.EventSponsor", b =>
+                {
+                    b.HasOne("PurposeOriginal.Api.Domain.Ofe.Events.Event", "Event")
+                        .WithMany("Sponsors")
+                        .HasForeignKey("EventId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_event_sponsors_events_event_id");
+
+                    b.OwnsOne("PurposeOriginal.Api.Domain.Common.StoredImage", "Logo", b1 =>
+                        {
+                            b1.Property<Guid>("EventSponsorId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("id");
+
+                            b1.Property<string>("ContentType")
+                                .IsRequired()
+                                .HasMaxLength(50)
+                                .HasColumnType("character varying(50)")
+                                .HasColumnName("logo_content_type");
+
+                            b1.Property<int>("Height")
+                                .HasColumnType("integer")
+                                .HasColumnName("logo_height");
+
+                            b1.Property<string>("Key")
+                                .IsRequired()
+                                .HasMaxLength(300)
+                                .HasColumnType("character varying(300)")
+                                .HasColumnName("logo_key");
+
+                            b1.Property<int>("Width")
+                                .HasColumnType("integer")
+                                .HasColumnName("logo_width");
+
+                            b1.HasKey("EventSponsorId");
+
+                            b1.ToTable("event_sponsors");
+
+                            b1.WithOwner()
+                                .HasForeignKey("EventSponsorId")
+                                .HasConstraintName("fk_event_sponsors_event_sponsors_id");
+                        });
+
+                    b.Navigation("Event");
+
+                    b.Navigation("Logo");
+                });
+
+            modelBuilder.Entity("PurposeOriginal.Api.Domain.Ofe.Content.GalleryAlbum", b =>
+                {
+                    b.HasOne("PurposeOriginal.Api.Domain.Ofe.Events.Event", "Event")
+                        .WithMany("GalleryAlbums")
+                        .HasForeignKey("EventId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_gallery_albums_events_event_id");
+
+                    b.Navigation("Event");
+                });
+
+            modelBuilder.Entity("PurposeOriginal.Api.Domain.Ofe.Content.GalleryPhoto", b =>
+                {
+                    b.HasOne("PurposeOriginal.Api.Domain.Ofe.Content.GalleryAlbum", "Album")
+                        .WithMany("Photos")
+                        .HasForeignKey("AlbumId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_gallery_photos_gallery_albums_album_id");
+
+                    b.OwnsOne("PurposeOriginal.Api.Domain.Common.StoredImage", "Image", b1 =>
+                        {
+                            b1.Property<Guid>("GalleryPhotoId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("id");
+
+                            b1.Property<string>("ContentType")
+                                .IsRequired()
+                                .HasMaxLength(50)
+                                .HasColumnType("character varying(50)")
+                                .HasColumnName("image_content_type");
+
+                            b1.Property<int>("Height")
+                                .HasColumnType("integer")
+                                .HasColumnName("image_height");
+
+                            b1.Property<string>("Key")
+                                .IsRequired()
+                                .HasMaxLength(300)
+                                .HasColumnType("character varying(300)")
+                                .HasColumnName("image_key");
+
+                            b1.Property<int>("Width")
+                                .HasColumnType("integer")
+                                .HasColumnName("image_width");
+
+                            b1.HasKey("GalleryPhotoId");
+
+                            b1.ToTable("gallery_photos");
+
+                            b1.WithOwner()
+                                .HasForeignKey("GalleryPhotoId")
+                                .HasConstraintName("fk_gallery_photos_gallery_photos_id");
+                        });
+
+                    b.Navigation("Album");
+
+                    b.Navigation("Image")
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("PurposeOriginal.Api.Domain.Ofe.Content.ProgrammeItem", b =>
+                {
+                    b.HasOne("PurposeOriginal.Api.Domain.Ofe.Events.Event", "Event")
+                        .WithMany("ProgrammeItems")
+                        .HasForeignKey("EventId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_programme_items_events_event_id");
+
+                    b.Navigation("Event");
+                });
+
+            modelBuilder.Entity("PurposeOriginal.Api.Domain.Ofe.Events.Event", b =>
+                {
+                    b.OwnsOne("PurposeOriginal.Api.Domain.Common.StoredImage", "Cover", b1 =>
+                        {
+                            b1.Property<Guid>("EventId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("id");
+
+                            b1.Property<string>("ContentType")
+                                .IsRequired()
+                                .HasMaxLength(50)
+                                .HasColumnType("character varying(50)")
+                                .HasColumnName("cover_content_type");
+
+                            b1.Property<int>("Height")
+                                .HasColumnType("integer")
+                                .HasColumnName("cover_height");
+
+                            b1.Property<string>("Key")
+                                .IsRequired()
+                                .HasMaxLength(300)
+                                .HasColumnType("character varying(300)")
+                                .HasColumnName("cover_key");
+
+                            b1.Property<int>("Width")
+                                .HasColumnType("integer")
+                                .HasColumnName("cover_width");
+
+                            b1.HasKey("EventId");
+
+                            b1.ToTable("events");
+
+                            b1.WithOwner()
+                                .HasForeignKey("EventId")
+                                .HasConstraintName("fk_events_events_id");
+                        });
+
+                    b.Navigation("Cover");
+                });
+
             modelBuilder.Entity("PurposeOriginal.Api.Domain.Ofe.Models.Casting", b =>
                 {
                     b.HasOne("PurposeOriginal.Api.Domain.Ofe.Events.Event", "Event")
@@ -1613,6 +2270,23 @@ namespace PurposeOriginal.Api.Data.Migrations
                     b.Navigation("Event");
                 });
 
+            modelBuilder.Entity("PurposeOriginal.Api.Domain.Partners.PartnerEnquiry", b =>
+                {
+                    b.HasOne("PurposeOriginal.Api.Domain.Ofe.Events.Event", "Event")
+                        .WithMany()
+                        .HasForeignKey("EventId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_partner_enquiries_events_event_id");
+
+                    b.HasOne("PurposeOriginal.Api.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("StatusChangedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_partner_enquiries_asp_net_users_status_changed_by_user_id");
+
+                    b.Navigation("Event");
+                });
+
             modelBuilder.Entity("PurposeOriginal.Api.Domain.Payments.Payment", b =>
                 {
                     b.HasOne("PurposeOriginal.Api.Domain.Ofe.Tickets.TicketOrder", "Order")
@@ -1625,11 +2299,24 @@ namespace PurposeOriginal.Api.Data.Migrations
                     b.Navigation("Order");
                 });
 
+            modelBuilder.Entity("PurposeOriginal.Api.Domain.Ofe.Content.GalleryAlbum", b =>
+                {
+                    b.Navigation("Photos");
+                });
+
             modelBuilder.Entity("PurposeOriginal.Api.Domain.Ofe.Events.Event", b =>
                 {
                     b.Navigation("Castings");
 
                     b.Navigation("Departments");
+
+                    b.Navigation("GalleryAlbums");
+
+                    b.Navigation("People");
+
+                    b.Navigation("ProgrammeItems");
+
+                    b.Navigation("Sponsors");
 
                     b.Navigation("TicketTypes");
                 });

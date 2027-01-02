@@ -11,7 +11,7 @@ using PurposeOriginal.Api.Infrastructure.Common;
 namespace PurposeOriginal.Api.Features.Ofe.Events;
 
 /// <summary>OFE editions: the public "current edition" rule and the admin Editions screens.</summary>
-public sealed class EventService(AppDbContext db, TimeProvider time, IAdminActionLog actionLog)
+public sealed class EventService(AppDbContext db, TimeProvider time, IAdminActionLog actionLog, PublicImageService images)
 {
     private DateTime Now => time.GetUtcNow().UtcDateTime;
 
@@ -23,29 +23,47 @@ public sealed class EventService(AppDbContext db, TimeProvider time, IAdminActio
     public async Task<EventResponse?> GetCurrentAsync(CancellationToken ct = default)
     {
         var now = Now;
-        var published = db.Events.AsNoTracking()
-            .Include(e => e.Departments.Where(d => d.IsActive))
-            .Include(e => e.Castings)
-            .Include(e => e.TicketTypes)
-            .AsSingleQuery()   // a handful of teams, one casting, two or three ticket types: one query is fine
-            .Where(e => e.Status == EventStatus.Published);
+        var published = WithPage(db.Events.AsNoTracking()).Where(e => e.Status == EventStatus.Published);
 
         var next = await published.Where(e => e.EndsAt > now).OrderBy(e => e.StartsAt).FirstOrDefaultAsync(ct)
                    ?? await published.OrderByDescending(e => e.EndsAt).FirstOrDefaultAsync(ct);
-        return next?.ToResponse(now);
+        return next?.ToResponse(now, images);
     }
 
     /// <summary>Published editions only; a Draft looks the same as a missing one (404).</summary>
     public async Task<EventResponse?> GetPublishedBySlugAsync(string slug, CancellationToken ct = default)
     {
-        var e = await db.Events.AsNoTracking()
-            .Include(x => x.Departments.Where(d => d.IsActive))
-            .Include(x => x.Castings)
-            .Include(x => x.TicketTypes)
-            .AsSingleQuery()   // a handful of teams, one casting, two or three ticket types: one query is fine
+        var e = await WithPage(db.Events.AsNoTracking())
             .FirstOrDefaultAsync(x => x.Slug == slug && x.Status == EventStatus.Published, ct);
-        return e?.ToResponse(Now);
+        return e?.ToResponse(Now, images);
     }
+
+    /// <summary>The archive (OFE-04): Published editions that have ended, newest first.</summary>
+    public async Task<IReadOnlyList<ArchivedEditionResponse>> ListPastAsync(CancellationToken ct = default)
+    {
+        var now = Now;
+        var rows = await db.Events.AsNoTracking()
+            .Where(e => e.Status == EventStatus.Published && e.EndsAt <= now)
+            .OrderByDescending(e => e.StartsAt)
+            .Select(e => new
+            {
+                e.Slug, e.Name, e.Theme, e.StartsAt, e.EndsAt, e.Venue, e.Cover,
+                AlbumCount = e.GalleryAlbums.Count(a => a.IsPublished && a.Photos.Any()),
+            })
+            .ToListAsync(ct);
+        return rows.Select(r => new ArchivedEditionResponse(
+            r.Slug, r.Name, r.Theme, r.StartsAt, r.EndsAt, r.Venue, images.ToResponse(r.Cover), r.AlbumCount)).ToList();
+    }
+
+    /// <summary>Everything the public edition page shows. Split queries: each list is loaded on its own.</summary>
+    private static IQueryable<Event> WithPage(IQueryable<Event> events) => events
+        .Include(e => e.Departments.Where(d => d.IsActive))
+        .Include(e => e.Castings)
+        .Include(e => e.TicketTypes)
+        .Include(e => e.ProgrammeItems)
+        .Include(e => e.People)
+        .Include(e => e.Sponsors)
+        .AsSplitQuery();
 
     // ---------- Admin ----------
 

@@ -11,9 +11,11 @@ using PurposeOriginal.Api.Domain.Users;
 using PurposeOriginal.Api.Features.Auth;
 using PurposeOriginal.Api.Features.Common;
 using PurposeOriginal.Api.Features.Emails;
+using PurposeOriginal.Api.Features.Ofe.Content;
 using PurposeOriginal.Api.Features.Ofe.Events;
 using PurposeOriginal.Api.Features.Ofe.Models;
 using PurposeOriginal.Api.Features.Ofe.Tickets;
+using PurposeOriginal.Api.Features.Partners;
 using PurposeOriginal.Api.Features.Payments;
 using PurposeOriginal.Api.Features.Ofe.Volunteers;
 using PurposeOriginal.Api.Features.Subscribers;
@@ -152,6 +154,10 @@ builder.Services.AddScoped<AdminEmailService>();
 builder.Services.AddScoped<AdminMailingListService>();
 builder.Services.AddScoped<UserService>();
 builder.Services.AddScoped<PublicImageService>();
+builder.Services.AddScoped<EditionContentService>();
+builder.Services.AddScoped<AnnouncementService>();
+builder.Services.AddScoped<GalleryService>();
+builder.Services.AddScoped<PartnerEnquiryService>();
 
 // ---------- Payments ----------
 builder.Services.AddHttpClient<IPaystackClient, PaystackClient>(c => c.Timeout = TimeSpan.FromSeconds(20));

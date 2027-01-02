@@ -1,5 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using PurposeOriginal.Api.Domain.Ofe.Events;
+using PurposeOriginal.Api.Features.Common;
+using PurposeOriginal.Api.Features.Ofe.Content.Dtos;
 using PurposeOriginal.Api.Features.Ofe.Tickets.Dtos;
 
 namespace PurposeOriginal.Api.Features.Ofe.Events.Dtos;
@@ -14,12 +16,25 @@ public sealed record EventResponse(
     DateTime EndsAt,
     string? Venue,                 // null = "Venue to be announced"
     string? MapUrl,
+    string? Theme,
+    string? Description,           // plain text; blank lines separate paragraphs
+    string? Highlights,            // "how it went", once the edition is over
+    string? VideoUrl,              // YouTube or Vimeo link
+    ImageResponse? Cover,
     FormStatusResponse Volunteering,
     FormStatusResponse Casting,
     FormStatusResponse Registration,                       // SoldOut when every active ticket type is gone
     IReadOnlyList<TicketTypeResponse> TicketTypes,          // active only, cheapest first
     IReadOnlyList<PublicDepartmentResponse> Departments,   // active teams only, Other last; no WhatsApp links
-    PublicCastingResponse? ModelCall);                     // the age range shown on the model form
+    PublicCastingResponse? ModelCall,                      // the age range shown on the model form
+    IReadOnlyList<ProgrammeItemResponse> Programme,        // by start time
+    IReadOnlyList<PublicPersonResponse> People,            // in the order staff set
+    IReadOnlyList<PublicSponsorResponse> Sponsors);        // in the order staff set
+
+/// <summary>A past edition in the archive (OFE-04).</summary>
+public sealed record ArchivedEditionResponse(
+    string Slug, string Name, string? Theme, DateTime StartsAt, DateTime EndsAt, string? Venue, ImageResponse? Cover,
+    int AlbumCount);   // published gallery albums with photos
 
 public sealed record PublicDepartmentResponse(Guid Id, string Name, bool IsOther);
 
@@ -119,16 +134,18 @@ public static class EventMappings
     }
 
     /// <summary>
-    /// Needs <see cref="Event.Departments"/>, <see cref="Event.Castings"/> and <see cref="Event.TicketTypes"/> loaded;
+    /// Needs <see cref="Event.Departments"/>, <see cref="Event.Castings"/>, <see cref="Event.TicketTypes"/>,
+    /// <see cref="Event.ProgrammeItems"/>, <see cref="Event.People"/> and <see cref="Event.Sponsors"/> loaded;
     /// inactive teams and ticket types are left out.
     /// </summary>
-    public static EventResponse ToResponse(this Event e, DateTime now)
+    public static EventResponse ToResponse(this Event e, DateTime now, PublicImageService images)
     {
         var ticketTypes = e.TicketTypes.Where(t => t.IsActive)
             .OrderBy(t => t.PriceKobo).ThenBy(t => t.Name, StringComparer.OrdinalIgnoreCase).ToList();
         var soldOut = ticketTypes.Count > 0 && ticketTypes.All(t => t.IsSoldOut);
         return new EventResponse(
         e.Slug, e.Name, e.StartsAt, e.EndsAt, e.Venue, e.MapUrl,
+        e.Theme, e.Description, e.Highlights, e.VideoUrl, images.ToResponse(e.Cover),
         e.ToFormStatus(OfeForm.Volunteering, now),
         e.ToFormStatus(OfeForm.Casting, now),
         e.ToFormStatus(OfeForm.Registration, now, soldOut),
@@ -138,7 +155,15 @@ public static class EventMappings
             .OrderBy(d => d.IsOther).ThenBy(d => d.Name, StringComparer.OrdinalIgnoreCase)
             .Select(d => new PublicDepartmentResponse(d.Id, d.Name, d.IsOther))
             .ToList(),
-        e.Castings.Select(c => new PublicCastingResponse(c.MinAge, c.MaxAge)).FirstOrDefault());
+        e.Castings.Select(c => new PublicCastingResponse(c.MinAge, c.MaxAge)).FirstOrDefault(),
+        e.ProgrammeItems.OrderBy(p => p.StartsAt).ThenBy(p => p.Title, StringComparer.OrdinalIgnoreCase)
+            .Select(p => p.ToResponse()).ToList(),
+        e.People.OrderBy(p => p.SortOrder).ThenBy(p => p.Name, StringComparer.OrdinalIgnoreCase)
+            .Select(p => new PublicPersonResponse(p.Id, p.Name, p.Role, p.Title, p.Bio, p.LinkUrl, images.ToResponse(p.Photo)))
+            .ToList(),
+        e.Sponsors.OrderBy(s => s.SortOrder).ThenBy(s => s.Name, StringComparer.OrdinalIgnoreCase)
+            .Select(s => new PublicSponsorResponse(s.Id, s.Name, s.Tier, s.WebsiteUrl, images.ToResponse(s.Logo)))
+            .ToList());
     }
 
     public static EditionListItemResponse ToListItem(this Event e) =>
@@ -163,5 +188,5 @@ public static class EditionRules
     public const string SlugMessage = "Use lowercase letters, numbers and single hyphens, e.g. ofe-2027.";
 
     /// <summary>Slugs that would clash with public routes such as GET /api/ofe/current.</summary>
-    public static readonly HashSet<string> ReservedSlugs = ["current"];
+    public static readonly HashSet<string> ReservedSlugs = ["current", "editions", "announcements", "gallery"];
 }
