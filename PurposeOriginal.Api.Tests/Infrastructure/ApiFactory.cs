@@ -37,6 +37,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     /// <summary>Uploaded files for this test run; deleted with the factory.</summary>
     public string UploadsPath { get; } = Path.Combine(Path.GetTempPath(), $"po-tests-uploads-{Guid.NewGuid():N}");
 
+    /// <summary>Public images (logos, photos, gallery) for this test run, served at /media; deleted with the factory.</summary>
+    public string PublicMediaPath { get; } = Path.Combine(Path.GetTempPath(), $"po-tests-media-{Guid.NewGuid():N}");
+
     public async ValueTask InitializeAsync()
     {
         await _db.StartAsync();
@@ -59,6 +62,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("Jobs:Enabled", "false");   // tests run the email processor and cleanup directly
         builder.UseSetting("Storage:Provider", "Local");
         builder.UseSetting("Storage:Local:RootPath", UploadsPath);
+        builder.UseSetting("Storage:Public:LocalRootPath", PublicMediaPath);
         builder.UseSetting("Paystack:SecretKey", PaystackSecretKey);
         builder.UseSetting("Paystack:WebhookSigningSecret", PaystackSigningSecret);
         builder.UseSetting("Tickets:ConfirmationPageBaseUrl", ConfirmationPageBaseUrl);
@@ -122,6 +126,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         await base.DisposeAsync();
         await _db.DisposeAsync();
         if (Directory.Exists(UploadsPath)) Directory.Delete(UploadsPath, recursive: true);
+        if (Directory.Exists(PublicMediaPath)) Directory.Delete(PublicMediaPath, recursive: true);
     }
 }
 

@@ -25,6 +25,16 @@ public static class PhotoProcessor
     /// <exception cref="MagickException">The bytes aren't a readable image of the stated type.</exception>
     public static async Task<(MemoryStream Output, DetectedFileType StoredAs)> ProcessAsync(Stream input, DetectedFileType type, CancellationToken ct)
     {
+        var photo = await ProcessAsync(input, type, maxSide: null, ct);
+        return (photo.Output, photo.StoredAs);
+    }
+
+    public sealed record ProcessedPhoto(MemoryStream Output, DetectedFileType StoredAs, int Width, int Height);
+
+    /// <summary>As above, and shrinks the photo so its longer side is at most <paramref name="maxSide"/> pixels (never enlarges).</summary>
+    /// <exception cref="MagickException">The bytes aren't a readable image of the stated type.</exception>
+    public static async Task<ProcessedPhoto> ProcessAsync(Stream input, DetectedFileType type, int? maxSide, CancellationToken ct)
+    {
         await Gate.WaitAsync(ct);
         try
         {
@@ -46,6 +56,8 @@ public static class PhotoProcessor
             if (image.GetColorProfile() is not null)
                 image.TransformColorSpace(ColorProfiles.SRGB);   // keep colours right once the profile is stripped
             image.Strip();                           // all metadata: EXIF (GPS, camera, dates), XMP, comments, profiles
+            if (maxSide is { } side)
+                image.Resize(new MagickGeometry((uint)side, (uint)side) { Greater = true });   // keeps the aspect ratio
 
             var storedAs = type == DetectedFileType.Png ? DetectedFileType.Png : DetectedFileType.Jpeg;
             var output = new MemoryStream();
@@ -59,7 +71,7 @@ public static class PhotoProcessor
                 await image.WriteAsync(output, MagickFormat.Png, ct);
             }
             output.Position = 0;
-            return (output, storedAs);
+            return new ProcessedPhoto(output, storedAs, (int)image.Width, (int)image.Height);
         }
         finally
         {
